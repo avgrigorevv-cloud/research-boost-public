@@ -248,6 +248,7 @@ box-shadow:0 0 0 1px rgba(255,255,255,.09),0 30px 60px -24px rgba(0,0,0,.9);tran
      <button type="button" class="cli" role="radio" data-model="claude" aria-checked="true"><span class="dot" aria-hidden="true"></span>Claude</button>
      <button type="button" class="cli" role="radio" data-model="codex" aria-checked="false"><span class="dot" aria-hidden="true"></span>Codex</button>
      <button type="button" class="cli" role="radio" data-model="agy" aria-checked="false" hidden><span class="dot" aria-hidden="true"></span>Antigravity</button>
+     <button type="button" class="cli" role="radio" data-model="api" aria-checked="false" hidden><span class="dot" aria-hidden="true"></span>API</button>
     </div>
     <ul class="hints" id="cli-hints"></ul>
    </div>
@@ -418,8 +419,8 @@ function urlProblem(){
 }
 /* row 2: CLI, detected on load and when the window gets focus again */
 var clis=[].slice.call(document.querySelectorAll(".cli"));
-var NAME={claude:"Claude",codex:"Codex",agy:"Antigravity"};
-function ready(){return S.status?["claude","codex","agy"].filter(function(m){return S.status[m]&&S.status[m].ok}):[]}
+var NAME={claude:"Claude",codex:"Codex",agy:"Antigravity",api:"API"};
+function ready(){return S.status?["claude","codex","agy","api"].filter(function(m){return S.status[m]&&S.status[m].ok}):[]}
 function pickModel(m){S.model=m;clis.forEach(function(x){x.setAttribute("aria-checked",x.dataset.model===m)});update()}
 clis.forEach(function(c){c.addEventListener("click",function(){S.modelPicked=true;pickModel(c.dataset.model)})});
 function renderStatus(){

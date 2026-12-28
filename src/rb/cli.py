@@ -9,6 +9,7 @@ from urllib.parse import urlparse
 from rb.adapters.base import Adapter, AdapterUnavailable
 from rb.adapters.claude import ClaudeAdapter
 from rb.adapters.agy import AgyAdapter
+from rb.adapters.api import ApiAdapter
 from rb.adapters.codex import CodexAdapter
 from rb.eye.figma import FigmaEye
 from rb.eye.html import HtmlEye
@@ -22,12 +23,14 @@ from rb.loop import run_session
 from rb.compare import render_comparison
 from rb.report import load_run, save_run, write_report
 
-MODELS = ("codex", "claude", "agy")
+MODELS = ("codex", "claude", "agy", "api")
 
 
 def make_adapter(name: str, cli_model: str | None = None) -> Adapter:
     if name == "codex":
         return CodexAdapter(model=cli_model)
+    if name == "api":
+        return ApiAdapter(model=cli_model)
     if name == "agy":
         return AgyAdapter(model=cli_model)
     return ClaudeAdapter(model=cli_model)
