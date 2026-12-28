@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; background: #000; overflow: hidden; }
+  canvas { display: block; }
+  #banner { position: fixed; left: 0; right: 0; bottom: 0; height: 120px; background: #333; }
+  #banner button { margin: 40px 20px; }
+</style>
+</head>
+<body>
+<canvas id="c" width="430" height="932"></canvas>
+<script>
+  // Imitates a Figma prototype: everything is drawn on a canvas, no accessible text.
+  // Screen "a": blue "button" at x 100..330, y 400..460 opens screen "b".
+  // Screen "b": green "back" area at x 20..120, y 20..80 returns to "a".
+  // Query: ?delay=MS draws only after MS (loading imitation), ?cookies=1 shows a banner,
+  // ?blank=1 never draws anything.
+  const q = new URLSearchParams(location.search);
+  const ctx = document.getElementById('c').getContext('2d');
+  let screen = 'a', offset = 0, typed = '';
+  function draw() {
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 430, 932);
+    ctx.fillStyle = '#ddd';
+    for (let y = 0; y < 932; y += 40) ctx.fillRect(0, y - (offset % 40), 430, 2);
+    ctx.fillStyle = '#222'; ctx.font = '20px sans-serif';
+    ctx.fillText(screen === 'a' ? 'Screen A' : 'Screen B', 150, 200 - offset);
+    ctx.fillText(typed, 40, 300);
+    if (screen === 'a') { ctx.fillStyle = '#1a4fd8'; ctx.fillRect(100, 400, 230, 60); }
+    else { ctx.fillStyle = '#1a9c3a'; ctx.fillRect(20, 20, 100, 60); }
+  }
+  function go(s, push) {
+    screen = s; offset = 0;
+    if (push) history.pushState({ s }, '', '#node-id=' + (s === 'a' ? '1-1' : '1-2'));
+    draw();
+  }
+  document.getElementById('c').addEventListener('click', e => {
+    const x = e.clientX, y = e.clientY;
+    if (screen === 'a' && x >= 100 && x <= 330 && y >= 400 && y <= 460) go('b', true);
+    else if (screen === 'b' && x >= 20 && x <= 120 && y >= 20 && y <= 80) history.back();
+  });
+  window.addEventListener('popstate', e => go((e.state && e.state.s) || 'a', false));
+  window.addEventListener('wheel', e => { offset += e.deltaY; draw(); });
+  window.addEventListener('keydown', e => { if (e.key.length === 1) { typed += e.key; draw(); } });
+  if (q.get('cookies') === '1') {
+    const b = document.createElement('div'); b.id = 'banner';
+    b.innerHTML = '<button>Do not allow cookies</button><button>Allow all cookies</button>';
+    b.querySelector('button').onclick = () => b.remove();
+    document.body.appendChild(b);
+  }
+  if (q.get('blank') !== '1') setTimeout(draw, Number(q.get('delay') || 0));
+</script>
+</body>
+</html>

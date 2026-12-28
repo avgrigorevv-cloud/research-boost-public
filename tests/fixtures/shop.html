@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Магазин</title></head>
+<body>
+<div id="home">
+  <h1>Магазин</h1>
+  <button id="go">Продолжить</button>
+  <input type="text" placeholder="Ваше имя">
+</div>
+<div id="second" style="display:none">
+  <h2>Корзина пуста</h2>
+  <button id="back">Назад</button>
+</div>
+<script>
+function show(second) {
+  document.getElementById('home').style.display = second ? 'none' : '';
+  document.getElementById('second').style.display = second ? '' : 'none';
+}
+document.getElementById('go').onclick = () => { history.pushState({s: 2}, '', '#cart'); show(true); };
+document.getElementById('back').onclick = () => history.back();
+window.onpopstate = () => show(location.hash === '#cart');
+</script>
+</body></html>

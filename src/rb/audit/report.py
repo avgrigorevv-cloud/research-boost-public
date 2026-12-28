@@ -1,0 +1,206 @@
+from pathlib import Path
+
+from rb.audit.store import save_audit
+from rb.audit.types import CLASSES, AuditRun, Finding
+from rb.heuristics.catalog import load_catalog
+from rb.imgsize import ImageError, image_size
+from rb.theme import FONT_LINK
+from rb.report import CSS, _data_uri, _e, _embed_src, model_label
+
+CLASS_LABELS = {"critical": "Критичная", "debt": "UX-долг", "minor": "Незначительная"}
+SCALE_NOTE = "Оценка от 1 до 5, где 5 самое тяжёлое"
+
+EXTRA_CSS = """
+.k-critical{--c:var(--bad)}.k-debt{--c:var(--warn)}.k-minor{--c:var(--hard)}
+.k-critical{--bc:#e11942}.k-debt{--bc:#f5851a}.k-minor{--bc:#1a5cf0}
+.kl{color:var(--c);font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start;margin-top:12px}
+.shot{position:relative;display:block;flex:0 1 360px;max-width:360px}
+.finds{flex:1 1 280px;min-width:280px}
+.shot img{display:block;margin-top:0;width:100%}
+.box{position:absolute;box-sizing:border-box;min-width:18px;min-height:18px;border:3px solid var(--bc);background:color-mix(in srgb,var(--bc) 13%,transparent);box-shadow:0 0 0 1.5px rgba(255,255,255,.95),0 0 0 3px rgba(8,12,22,.55),inset 0 0 0 1px rgba(255,255,255,.35)}
+.box span{position:absolute;left:0;top:0;transform:translate(-40%,-40%);width:24px;height:24px;border-radius:50%;background:var(--bc);color:#fff;font:600 12px/24px var(--f-mono);text-align:center;box-shadow:0 0 0 2px #fff,0 2px 6px rgba(0,0,0,.35)}
+.box.el span{transform:translate(0,0) translateY(-40%)}
+.box.et span{transform:translate(-40%,0)}
+.box.el.et span{transform:none}
+.finding{border-top:1px solid var(--line);padding-top:12px;margin-top:12px;display:grid;gap:6px}
+.panel{display:grid;gap:20px;padding:28px}
+.gauges{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.gauge{background:var(--surface);padding:16px;display:grid;gap:4px;align-content:start}
+.big{font:700 44px/1 var(--f-head);font-variant-numeric:tabular-nums;color:var(--c,var(--ink))}
+.gauge.total .big{color:var(--accent)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.meter{display:inline-flex;gap:3px;align-items:center}
+.meter i{width:16px;height:6px;border-radius:3px;background:var(--line)}
+.meter i.on{background:var(--c,var(--ink))}
+.score{display:inline-flex;gap:8px;align-items:center}
+ul.rules{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+ul.rules li{display:grid;grid-template-columns:2.5ch minmax(0,1fr) minmax(60px,160px);gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.rcount{font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink)}
+.rbar{height:4px;border-radius:2px;background:var(--line);overflow:hidden}
+.rbar i{display:block;height:100%;background:var(--muted);border-radius:inherit}
+@media(max-width:480px){ul.rules li{grid-template-columns:2.5ch minmax(0,1fr)}.rbar{display:none}}
+"""
+
+
+STOPS = {"interrupted": "Проверка прервана пользователем",
+         "crashed": "Проверка остановлена из-за неожиданной ошибки",
+         "errors": "Проверка остановлена после нескольких ошибок подряд"}
+
+def _rule_titles() -> dict[str, tuple[str, list[str]]]:
+    return {r.id: (r.title, r.related) for r in load_catalog()}
+
+
+def _name(rid: str, rules: dict) -> str:
+    return f"{rid}: {rules[rid][0]}" if rid in rules else rid
+
+
+def _sorted(findings: list[Finding]) -> list[Finding]:
+    order = {k: i for i, k in enumerate(CLASSES)}
+    return sorted(findings, key=lambda f: (order.get(f.klass, len(order)), -f.score))
+
+
+def _pct(v: float, total: int) -> str:
+    return f"{v / total * 100:.2f}%"
+
+
+def _size(image: Path) -> tuple[int, int] | None:
+    try:
+        return image_size(image)
+    except (ImageError, OSError):
+        return None
+
+
+def _overlays(items: list[tuple[int, Finding]], size: tuple[int, int] | None) -> str:
+    if size is None:
+        return ""
+    w, h = size
+    out = []
+    for n, f in items:
+        if f.box is None:
+            continue
+        b = f.box
+        style = (f"left:{_pct(b.x, w)};top:{_pct(b.y, h)};width:{_pct(b.w, w)};height:{_pct(b.h, h)}")
+        sc = min(w, 360) / w  # on-screen scale of the capped screenshot
+        edge = (" el" if b.x * sc < 14 else "") + (" et" if b.y * sc < 14 else "")
+        out.append(f'<div class="box k-{_e(f.klass)}{edge}" style="{style}"><span>{n}</span></div>')
+    return "".join(out)
+
+
+def _meter(f: Finding) -> str:
+    try:
+        v = max(0, min(5, round(float(f.score))))
+    except (TypeError, ValueError):
+        v = 0
+    segs = "".join(f'<i class="on"></i>' if i < v else "<i></i>" for i in range(5))
+    return (f'<span class="score k-{_e(f.klass)}" role="img" aria-label="Оценка: {_e(f.score)} из 5">'
+            f'<span class="meter">{segs}</span><span class="cnt">{_e(f.score)} из 5</span></span>')
+
+
+def _finding_html(n: int, f: Finding, rules: dict) -> str:
+    label = CLASS_LABELS.get(f.klass, f.klass)
+    parts = [f'<div class="finding"><div class="head"><span class="num">{n}</span>',
+             f'<span class="badge k-{_e(f.klass)}">{_e(label)}</span>',
+             _meter(f),
+             f"<code>{_e(_name(f.rule_id, rules))}</code></div>",
+             f"<div>{_e(f.problem)}</div>",
+             f"<div><b>Совет:</b> {_e(f.fix)}</div>"]
+    related = rules.get(f.rule_id, ("", []))[1]
+    if related:
+        parts.append(f'<div class="rel">Связано: {_e(", ".join(_name(r, rules) for r in related))}</div>')
+    parts.append("</div>")
+    return "".join(parts)
+
+
+CHUNK = 3
+
+
+def _card_html(sa, base_dir, rules, idx: int, total: int, items: list, part: tuple[int, int] | None) -> str:
+    err = sa.status == "error"
+    micro = f"Экран {idx} из {total}"
+    if part and part[0] > 1:
+        micro += f", часть {part[0]} из {part[1]}"
+    parts = [f'<div class="card{" err" if err else ""}"><div class="head">',
+             f'<span class="num">{micro}</span>', f"<h2>{_e(sa.screen.label)}</h2></div>"]
+    if err:
+        parts.append(f'<div class="errtext">Ошибка: {_e(sa.error or "")}</div>')
+    src = _embed_src(sa.screen.image, base_dir)
+    size = _size(sa.screen.image)
+    overlays = "" if err else _overlays(items, size)
+    cap = min(size[0], 360) if size else 360
+    ratio = f";aspect-ratio:{size[0]} / {size[1]}" if size else ""
+    parts.append(f'<div class="row"><div class="shot" style="max-width:{cap}px{ratio}">'
+                 f'<img src="{src}" alt="{_e(sa.screen.label)}">{overlays}</div>')
+    parts.append('<div class="finds">')
+    if not err:
+        if not items:
+            parts.append('<div class="summary">Находок нет</div>')
+        parts.extend(_finding_html(n, f, rules) for n, f in items)
+    parts.append("</div></div></div>")
+    return "".join(parts)
+
+
+def _screen_html(sa, base_dir: Path | None, rules: dict, idx: int = 0, total: int = 0) -> str:
+    items = [] if sa.status == "error" else list(enumerate(_sorted(sa.findings), 1))
+    chunks = [items[i:i + CHUNK] for i in range(0, len(items), CHUNK)] or [[]]
+    k = len(chunks)
+    return "".join(_card_html(sa, base_dir, rules, idx, total, c, (i, k) if k > 1 else None)
+                   for i, c in enumerate(chunks, 1))
+
+
+def _method(run: AuditRun) -> str:
+    parts = []
+    if run.prompt_version != "v1":
+        parts.append("чек-лист по всем правилам" if run.prompt_version.startswith("checklist") else run.prompt_version)
+    if run.repeat > 1:
+        parts.append(f"согласие {run.repeat} независимых проверок, оставлены находки большинства")
+    return f"<div><b>Метод:</b> {_e(', '.join(parts))}</div>\n" if parts else ""
+
+
+def render_audit(run: AuditRun, base_dir: Path | None = None) -> str:
+    rules = _rule_titles()
+    findings = [f for sa in run.screens for f in sa.findings]
+    by_class = " · ".join(f"{CLASS_LABELS[k]}: {sum(f.klass == k for f in findings)}" for k in CLASSES)
+    gauges = "".join(
+        f'<div class="gauge k-{k}"><div class="big">{sum(f.klass == k for f in findings)}</div>'
+        f'<div class="mono">{CLASS_LABELS[k]}</div></div>' for k in CLASSES)
+    counts: dict[str, int] = {}
+    for f in findings:
+        counts[f.rule_id] = counts.get(f.rule_id, 0) + 1
+    top = max(counts.values(), default=1)
+    rule_items = "".join(
+        f'<li><span class="rcount">{c}</span> <span>{_e(_name(rid, rules))}</span>'
+        f'<span class="rbar"><i style="width:{c / top * 100:.0f}%"></i></span></li>'
+        for rid, c in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0])))
+    rule_block = f'<ul class="rules">{rule_items}</ul>' if rule_items else ""
+    stop = STOPS.get(run.stop_reason)
+    stop_line = f"<div><b>Остановка:</b> {stop}</div>\n" if stop else ""
+    screens = "\n".join(_screen_html(sa, base_dir, rules, i, len(run.screens)) for i, sa in enumerate(run.screens, 1))
+    return f"""<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UX-аудит интерфейса</title>{FONT_LINK}<style>{CSS}{EXTRA_CSS}</style></head>
+<body><div class="wrap">
+<h1>UX-аудит интерфейса</h1>
+<div class="card meta">
+<div><b>Модель:</b> {_e(model_label(run))}</div>
+<div><b>Версия CLI:</b> {_e(run.cli_version)}</div>
+<div><b>Дата:</b> {_e(run.started)}</div>
+<div><b>Источник:</b> {_e(run.source)}</div>
+<div><b>Версия каталога:</b> {_e(run.catalog_version)}</div>
+{_method(run)}{stop_line}</div>
+<div class="card panel"><div class="mono">Сводка аудита</div>
+<div class="sr">Находок: {len(findings)}. {by_class}</div>
+<div class="gauges" aria-hidden="true"><div class="gauge total"><div class="big">{len(findings)}</div><div class="mono">Находок</div></div>{gauges}</div>
+<div class="cnt">{SCALE_NOTE}</div>{rule_block}</div>
+{screens}
+</div></body></html>
+"""
+
+
+def write_audit(run: AuditRun, out_dir: Path) -> Path:
+    out_dir = Path(out_dir)
+    save_audit(run, out_dir)
+    path = out_dir / "audit.html"
+    path.write_text(render_audit(run, base_dir=out_dir), encoding="utf-8")
+    return path
