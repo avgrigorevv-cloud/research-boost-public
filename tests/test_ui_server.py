@@ -275,7 +275,7 @@ def test_server_close_stops_run_and_deletes_uploads(tmp_path, monkeypatch):
 
 
 def test_status_route_uses_status_fn(srv):
-    srv.status_fn = lambda m: {"ok": m == "claude", "hint": "" if m == "claude" else ui.LOGIN_HINT[m]}
+    srv.status_fn = lambda m: {"ok": m == "claude", "hint": "" if m == "claude" else ui.LOGIN_HINT.get(m, "")}
     body = json.loads(post_json(srv, "/api/status", {})[2])
     assert body["models"]["codex"] == {"ok": False, "hint": "Войдите командой codex login"}
     assert body["models"]["claude"]["ok"] is True

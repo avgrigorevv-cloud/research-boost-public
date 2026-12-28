@@ -29,7 +29,7 @@ def browser():
 def srv(tmp_path, monkeypatch):
     monkeypatch.setenv("FAKE_DELAY", "0.01")
     status = dict(STATUS)
-    s = UIServer(make_root(tmp_path), runner=[sys.executable, FAKE], status_fn=lambda m: status[m])
+    s = UIServer(make_root(tmp_path), runner=[sys.executable, FAKE], status_fn=lambda m: status.get(m, {"ok": False, "hint": ""}))
     s.status = status  # tests change it, then the page asks again
     s.start_background()
     yield s
@@ -434,4 +434,18 @@ def test_none_ready_blocks_start_and_redetects_on_focus(browser, srv, pngs):
     page.evaluate("() => window.dispatchEvent(new Event('focus'))")
     expect(page.locator("#cli-one-n")).to_have_text("Codex")
     expect(page.locator("#go")).to_be_enabled()
+    page.context.close()
+
+
+def test_antigravity_appears_only_when_ready(browser, srv):
+    srv.status["codex"] = OK
+    srv.status["agy"] = OK
+    page = open_page(browser, srv)
+    expect(page.locator("#cli-seg").get_by_role("radio")).to_have_text(["Claude", "Codex", "Antigravity"])
+    page.context.close()
+    srv.status["agy"] = {"ok": False, "hint": ""}
+    srv.statuses(refresh=True)  # the server caches the status between page loads
+    page = open_page(browser, srv)
+    expect(page.locator("#cli-seg").get_by_role("radio")).to_have_text(["Claude", "Codex"])
+    expect(page.locator("#cli-hints li")).to_have_count(0)
     page.context.close()

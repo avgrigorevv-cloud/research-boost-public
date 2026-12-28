@@ -53,10 +53,11 @@ PROGRESS = re.compile(r"^\[progress\] screen (\d+)/(\d+) pass (\d+)/(\d+)\s*$")
 STEP = re.compile(r"^\[progress\] step (\d+)/(\d+)\s*$")
 CONTROL = re.compile(r"[\x00-\x1f\x7f]")
 CLI_MODEL = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:\-\[\]]{0,63}$")
-MODELS = ("claude", "codex")
+MODELS = ("claude", "codex", "agy")
 INSTALL_HINT = {
     "claude": "Claude Code не найден. Установите его и войдите командой claude auth login",
     "codex": "Codex не найден. Установите его и войдите командой codex login",
+    "agy": "",  # optional and experimental: no hint when it is not installed
 }
 LOGIN_CMD = {"claude": ["claude", "auth", "status"], "codex": ["codex", "login", "status"]}
 LOGIN_HINT = {"claude": "Войдите командой claude auth login", "codex": "Войдите командой codex login"}
@@ -86,6 +87,8 @@ def model_status(name: str) -> dict:
         make_adapter(name).check()
     except AdapterUnavailable:
         return {"ok": False, "hint": INSTALL_HINT[name]}
+    if name not in LOGIN_CMD:  # agy: no documented login check, the audit itself reports a problem
+        return {"ok": True, "hint": ""}
     try:
         r = subprocess.run(LOGIN_CMD[name], capture_output=True, text=True, timeout=20,
                            stdin=subprocess.DEVNULL)
@@ -247,7 +250,7 @@ class UIServer:
     def start(self, form: dict, files: list[bytes]) -> None:
         model = form.get("model")
         if model not in MODELS:
-            raise BadRequest("Выберите модель: Claude или Codex.")
+            raise BadRequest("Выберите модель: Claude, Codex или Antigravity.")
         cli_model = (form.get("cli_model") or "").strip()
         if cli_model and not CLI_MODEL.match(cli_model):
             raise BadRequest("Название модели в поле «Дополнительно» выглядит неверно. Оставьте поле пустым.")

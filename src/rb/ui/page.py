@@ -95,6 +95,7 @@ background-size:32px 32px;-webkit-mask-image:radial-gradient(ellipse 80% 70% at 
 
 /* row 2: CLI */
 .seg{display:inline-flex;max-width:100%;padding:3px;border-radius:11px;background:rgba(7,11,19,.6);border:1px solid var(--line)}
+.cli[hidden]{display:none}
 .cli{display:inline-flex;align-items:center;gap:7px;border:0;background:none;padding:6px 14px;border-radius:8px;color:var(--muted);font-weight:500;font-size:14px;line-height:1.3;white-space:nowrap;transition:color .25s,background-color .25s}
 .cli:hover{color:var(--ink)}
 .cli[aria-checked=true]{background:var(--surface-3);color:var(--ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 2px 8px rgba(0,0,0,.3)}
@@ -246,6 +247,7 @@ box-shadow:0 0 0 1px rgba(255,255,255,.09),0 30px 60px -24px rgba(0,0,0,.9);tran
     <div class="seg" id="cli-seg" role="radiogroup" aria-labelledby="cli-l" hidden>
      <button type="button" class="cli" role="radio" data-model="claude" aria-checked="true"><span class="dot" aria-hidden="true"></span>Claude</button>
      <button type="button" class="cli" role="radio" data-model="codex" aria-checked="false"><span class="dot" aria-hidden="true"></span>Codex</button>
+     <button type="button" class="cli" role="radio" data-model="agy" aria-checked="false" hidden><span class="dot" aria-hidden="true"></span>Antigravity</button>
     </div>
     <ul class="hints" id="cli-hints"></ul>
    </div>
@@ -416,16 +418,17 @@ function urlProblem(){
 }
 /* row 2: CLI, detected on load and when the window gets focus again */
 var clis=[].slice.call(document.querySelectorAll(".cli"));
-var NAME={claude:"Claude",codex:"Codex"};
-function ready(){return S.status?["claude","codex"].filter(function(m){return S.status[m]&&S.status[m].ok}):[]}
+var NAME={claude:"Claude",codex:"Codex",agy:"Antigravity"};
+function ready(){return S.status?["claude","codex","agy"].filter(function(m){return S.status[m]&&S.status[m].ok}):[]}
 function pickModel(m){S.model=m;clis.forEach(function(x){x.setAttribute("aria-checked",x.dataset.model===m)});update()}
 clis.forEach(function(c){c.addEventListener("click",function(){S.modelPicked=true;pickModel(c.dataset.model)})});
 function renderStatus(){
   var ok=ready();
-  $("cli-wait").hidden=!!S.status;$("cli-one").hidden=ok.length!==1;$("cli-seg").hidden=ok.length!==2;
+  $("cli-wait").hidden=!!S.status;$("cli-one").hidden=ok.length!==1;$("cli-seg").hidden=ok.length<2;
   if(ok.length===1)$("cli-one-n").textContent=NAME[ok[0]];
   if(ok.length&&ok.indexOf(S.model)<0)S.model=ok[0];
-  if(ok.length===2&&!S.modelPicked)S.model=ok[0];
+  if(ok.length>=2&&!S.modelPicked)S.model=ok[0];
+  clis.forEach(function(x){x.hidden=ok.indexOf(x.dataset.model)<0});
   clis.forEach(function(x){x.setAttribute("aria-checked",x.dataset.model===S.model)});
   var ul=$("cli-hints");ul.innerHTML="";
   if(!S.status)return;
