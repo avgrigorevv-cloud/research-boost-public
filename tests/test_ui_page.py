@@ -303,11 +303,11 @@ def test_two_phase_progress_stop_in_the_audit(browser, srv, monkeypatch):
     expect(page.locator("#d-eyebrow")).to_contain_text("остановлена")
     expect(page.locator("#c-total")).to_have_text("4")
     expect(page.locator("#open")).to_be_visible()
-    expect(page.locator("#walk")).to_be_visible()
+    expect(page.locator("#walk")).to_have_count(0)
     page.context.close()
 
 
-def test_prototype_result_has_both_reports_and_exact_counters(browser, srv):
+def test_prototype_result_has_one_report_and_exact_counters(browser, srv):
     page = open_page(browser, srv)
     fill_proto(page)
     page.click("#go")
@@ -317,9 +317,9 @@ def test_prototype_result_has_both_reports_and_exact_counters(browser, srv):
     for k in ("total", "critical", "debt", "minor"):
         expect(page.locator(f"#c-{k}")).to_have_text(str(want[k]))
     expect(page.locator("#d-meta")).to_contain_text("4 шага пользователя")
-    expect(page.locator("#open")).to_have_text("Открыть отчет проверки")
-    expect(page.locator("#walk")).to_have_text("Открыть прохождение")
-    for button, route in (("#open", "report"), ("#walk", "walk")):
+    expect(page.locator("#open")).to_have_text("Открыть отчет")
+    expect(page.locator("#walk")).to_have_count(0)  # the walk stays in runs/, not on screen
+    for button, route in (("#open", "report"),):
         with page.context.expect_page() as info:
             page.click(button)
         tab = info.value

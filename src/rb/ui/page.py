@@ -311,8 +311,6 @@ box-shadow:0 0 0 1px rgba(255,255,255,.09),0 30px 60px -24px rgba(0,0,0,.9);tran
   <div class="acts">
    <a class="btn primary" id="open" href="report" target="_blank" rel="noopener noreferrer"><span id="open-t">Открыть отчет</span>
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
-   <a class="btn" id="walk" href="walk" target="_blank" rel="noopener noreferrer" hidden>Открыть прохождение
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
    <button type="button" class="btn" data-again>Проверить еще</button>
   </div>
   <p class="small" id="d-note">Отчет сохранен в папке runs.</p>
@@ -577,7 +575,7 @@ function count(id,to){var el=$(id),t0=performance.now(),dur=matchMedia("(prefers
 function finish(st){
   clearInterval(poll);clearInterval(tick);poll=tick=null;
   var r=st.result,proto=st.kind==="proto";
-  $("e-walk").hidden=!st.has_walk;$("e-card").classList.toggle("calm",st.phase==="stopped");
+  $("e-walk").hidden=!(st.has_walk&&!st.has_report);$("e-card").classList.toggle("calm",st.phase==="stopped");
   var walkFirst=st.phase==="stopped"&&st.has_walk&&!r;$("e-walk").classList.toggle("primary",walkFirst);$("e-back").classList.toggle("primary",!walkFirst);
   if(walkFirst)$("e-back").parentNode.appendChild($("e-back"));else $("e-back").parentNode.insertBefore($("e-back"),$("e-back").parentNode.firstChild);
   if(st.phase==="error"){$("e-title").textContent="Не получилось";$("e-msg").textContent=st.message||"Проверка не удалась. Попробуйте еще раз.";
@@ -600,9 +598,8 @@ function finish(st){
   [r.critical,r.debt,r.minor].forEach(function(v,i){is[i].style.flex=String(v||0);is[i].style.display=v?"block":"none"});
   setTimeout(function(){mix.classList.add("on")},60);
   var w=$("d-warn");w.hidden=!r.errors;w.textContent=r.errors?(nScreens(r.errors)+" не удалось проверить. Они отмечены в отчете."):"";
-  $("open").hidden=!st.has_report;$("open-t").textContent=proto?"Открыть отчет проверки":"Открыть отчет";
-  $("walk").hidden=!st.has_walk;
-  $("d-note").textContent=proto?"Отчет и прохождение сохранены в папке runs.":"Отчет сохранен в папке runs.";
+  $("open").hidden=!st.has_report;$("open-t").textContent="Открыть отчет";
+  $("d-note").textContent="Отчет сохранен в папке runs.";
 }
 document.querySelectorAll("[data-again]").forEach(function(b){b.addEventListener("click",function(){show("v-setup");update()})});
 
