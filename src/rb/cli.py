@@ -75,6 +75,9 @@ def build_parser() -> argparse.ArgumentParser:
                      help="thorough check: same as --repeat 3, no question asked")
     rep.add_argument("--quick", action="store_true",
                      help="single pass, no question asked")
+    fb = sub.add_parser("feedback", help="merge designers' answer files into a CSV table")
+    fb.add_argument("folder", help="folder with the answer files saved from audit.html")
+    fb.add_argument("--out", default="feedback.csv", help="CSV file to write, default feedback.csv")
     ui = sub.add_parser("ui", help="open a local page to run audits without a terminal")
     ui.add_argument("--port", type=int, default=0, help="port on 127.0.0.1, default: any free port")
     ui.add_argument("--no-open", action="store_true", help="do not open the browser")
@@ -286,6 +289,20 @@ def cmd_ui(a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_feedback(a) -> int:
+    from rb.feedback import build_tables, load_answers, write_csv
+    exports, msgs = load_answers(Path(a.folder))
+    for m in msgs:
+        print(m, file=sys.stderr)
+    if not exports:
+        print("Нет файлов ответов в папке " + a.folder, file=sys.stderr)
+        return 1
+    tables = build_tables(exports)
+    paths = write_csv(tables, Path(a.out))
+    print(f"Файлов ответов: {len(exports)}, отчетов: {len(tables)}. Таблица: " + ", ".join(str(p) for p in paths))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     a = build_parser().parse_args(argv)
     if a.command == "run":
@@ -296,6 +313,8 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_audit_compare(a)
     if a.command == "audit":
         return cmd_audit(a)
+    if a.command == "feedback":
+        return cmd_feedback(a)
     if a.command == "ui":
         return cmd_ui(a)
     return 2
