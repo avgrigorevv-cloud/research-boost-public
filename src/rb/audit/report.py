@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 from rb.audit.store import save_audit
@@ -11,6 +12,16 @@ CLASS_LABELS = {"critical": "Критичная", "debt": "UX-долг", "minor"
 SCALE_NOTE = "Оценка от 1 до 5, где 5 самое тяжёлое"
 
 EXTRA_CSS = """
+.fb{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.fb button{font:inherit;font-size:13px;padding:4px 12px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--ink);cursor:pointer}
+.fb .fb-agree[aria-pressed=true]{border-color:var(--ok);color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
+.fb .fb-disagree[aria-pressed=true]{border-color:var(--bad);color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,transparent)}
+.fb .fb-comment{flex:1 1 100%;min-height:60px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:rgba(7,11,19,.4);color:var(--ink);font:inherit;resize:vertical}
+.fb .fb-comment[hidden]{display:none}
+.fbbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.fbbar input{font:inherit;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:rgba(7,11,19,.4);color:var(--ink);min-width:180px}
+.fbbar button{font:inherit;padding:7px 16px;border-radius:999px;border:1px solid var(--accent);background:none;color:var(--ink);cursor:pointer}
+.fbbar .hint{flex:1 1 100%;color:var(--muted);font-size:13px}
 .k-critical{--c:var(--bad)}.k-debt{--c:var(--warn)}.k-minor{--c:var(--hard)}
 .k-critical{--bc:#e11942}.k-debt{--bc:#f5851a}.k-minor{--bc:#1a5cf0}
 .kl{color:var(--c);font-weight:600}
@@ -97,9 +108,9 @@ def _meter(f: Finding) -> str:
             f'<span class="meter">{segs}</span><span class="cnt">{_e(f.score)} из 5</span></span>')
 
 
-def _finding_html(n: int, f: Finding, rules: dict) -> str:
+def _finding_html(n: int, f: Finding, rules: dict, fid: str) -> str:
     label = CLASS_LABELS.get(f.klass, f.klass)
-    parts = [f'<div class="finding"><div class="head"><span class="num">{n}</span>',
+    parts = [f'<div class="finding" data-fid="{_e(fid)}" data-rule="{_e(f.rule_id)}"><div class="head"><span class="num">{n}</span>',
              f'<span class="badge k-{_e(f.klass)}">{_e(label)}</span>',
              _meter(f),
              f"<code>{_e(_name(f.rule_id, rules))}</code></div>",
@@ -108,6 +119,9 @@ def _finding_html(n: int, f: Finding, rules: dict) -> str:
     related = rules.get(f.rule_id, ("", []))[1]
     if related:
         parts.append(f'<div class="rel">Связано: {_e(", ".join(_name(r, rules) for r in related))}</div>')
+    parts.append('<div class="fb"><button type="button" class="fb-agree" aria-pressed="false">✓ Согласен</button>'
+                 '<button type="button" class="fb-disagree" aria-pressed="false">✗ Не согласен</button>'
+                 '<textarea class="fb-comment" hidden placeholder="Почему не согласны?" aria-label="Комментарий"></textarea></div>')
     parts.append("</div>")
     return "".join(parts)
 
@@ -135,7 +149,7 @@ def _card_html(sa, base_dir, rules, idx: int, total: int, items: list, part: tup
     if not err:
         if not items:
             parts.append('<div class="summary">Находок нет</div>')
-        parts.extend(_finding_html(n, f, rules) for n, f in items)
+        parts.extend(_finding_html(n, f, rules, f"s{idx}-{n}") for n, f in items)
     parts.append("</div></div></div>")
     return "".join(parts)
 
@@ -155,6 +169,65 @@ def _method(run: AuditRun) -> str:
     if run.repeat > 1:
         parts.append(f"согласие {run.repeat} независимых проверок, оставлены находки большинства")
     return f"<div><b>Метод:</b> {_e(', '.join(parts))}</div>\n" if parts else ""
+
+
+FB_JS = r"""
+(function(){
+var D=JSON.parse(document.getElementById("fb-data").textContent);
+var KEY="rb-feedback:"+D.report.started+":"+D.report.source;
+var S={name:"",a:{}};
+try{var raw=localStorage.getItem(KEY);if(raw)S=JSON.parse(raw)}catch(e){}
+var name=document.getElementById("fb-name"),cnt=document.getElementById("fb-count");
+function store(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function paint(el){
+  var id=el.getAttribute("data-fid"),x=S.a[id]||{v:"none",c:""};
+  el.querySelector(".fb-agree").setAttribute("aria-pressed",x.v==="agree");
+  el.querySelector(".fb-disagree").setAttribute("aria-pressed",x.v==="disagree");
+  var t=el.querySelector(".fb-comment");t.hidden=x.v!=="disagree";if(t.value!==x.c)t.value=x.c;
+}
+function count(){var n=0;D.findings.forEach(function(f){var x=S.a[f.id];if(x&&x.v!=="none")n++});
+  cnt.textContent="Отмечено "+n+" из "+D.findings.length}
+function all(){[].forEach.call(document.querySelectorAll(".finding[data-fid]"),paint);name.value=S.name||"";count()}
+document.addEventListener("click",function(e){
+  var b=e.target.closest(".fb-agree,.fb-disagree");if(!b)return;
+  var el=b.closest(".finding"),id=el.getAttribute("data-fid"),v=b.classList.contains("fb-agree")?"agree":"disagree";
+  var x=S.a[id]||{v:"none",c:""};x.v=x.v===v?"none":v;S.a[id]=x;store();paint(el);count();
+});
+document.addEventListener("input",function(e){
+  if(e.target===name){S.name=name.value;store();return}
+  if(!e.target.classList.contains("fb-comment"))return;
+  var id=e.target.closest(".finding").getAttribute("data-fid"),x=S.a[id]||{v:"disagree",c:""};x.c=e.target.value;S.a[id]=x;store();
+});
+document.getElementById("fb-save").addEventListener("click",function(){
+  var out={report:D.report,reviewer:(S.name||"").trim(),saved:new Date().toISOString(),answers:D.findings.map(function(f){
+    var x=S.a[f.id]||{v:"none",c:""};
+    return {id:f.id,screen:f.screen,rule_id:f.rule_id,problem:f.problem,verdict:x.v,comment:x.v==="disagree"?x.c:""}})};
+  var who=out.reviewer.replace(/[^\p{L}\p{N}_-]+/gu,"-")||"без-имени";
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(out,null,2)],{type:"application/json"}));
+  a.download="ответы_"+who+"_"+new Date().toISOString().slice(0,10)+".json";
+  document.body.appendChild(a);a.click();a.remove();
+});
+all();
+})();
+"""
+
+
+def _feedback_block(run: AuditRun) -> str:
+    snap = []
+    for i, sa in enumerate(run.screens, 1):
+        if sa.status == "error":
+            continue
+        for n, f in enumerate(_sorted(sa.findings), 1):
+            snap.append({"id": f"s{i}-{n}", "screen": sa.screen.label, "rule_id": f.rule_id, "problem": f.problem})
+    data = {"report": {"started": run.started, "model": model_label(run), "source": run.source}, "findings": snap}
+    blob = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
+    return (f'<div class="card fbbar"><label>Ваше имя <input id="fb-name" type="text" autocomplete="off" placeholder="необязательно"></label>'
+            f'<span id="fb-count" role="status">Отмечено 0 из {len(snap)}</span>'
+            f'<button type="button" id="fb-save">Сохранить ответы</button>'
+            f'<div class="hint">Отметьте каждую находку: согласны или нет. Если не согласны, напишите почему. '
+            f'Потом сохраните файл и пришлите его владельцу продукта.</div></div>'
+            f'<script type="application/json" id="fb-data">{blob}</script>')
 
 
 def render_audit(run: AuditRun, base_dir: Path | None = None) -> str:
@@ -193,8 +266,9 @@ def render_audit(run: AuditRun, base_dir: Path | None = None) -> str:
 <div class="sr">Находок: {len(findings)}. {by_class}</div>
 <div class="gauges" aria-hidden="true"><div class="gauge total"><div class="big">{len(findings)}</div><div class="mono">Находок</div></div>{gauges}</div>
 <div class="cnt">{SCALE_NOTE}</div>{rule_block}</div>
+{_feedback_block(run)}
 {screens}
-</div></body></html>
+</div><script>{FB_JS}</script></body></html>
 """
 
 
