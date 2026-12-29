@@ -80,10 +80,15 @@ def build_tables(exports: list[dict]) -> dict[str, list[list[str]]]:
     return {f"{k[0]} {k[1]}": _table(v) for k, v in groups.items()}
 
 
+def _safe(cell: str) -> str:
+    """A cell starting with = + - @ would run as a formula in Excel: put a quote in front."""
+    return "'" + cell if cell[:1] in ("=", "+", "-", "@", "\t", "\r") else cell
+
+
 def write_csv(tables: dict[str, list[list[str]]], out: Path) -> list[Path]:
     out = Path(out)
     paths = [out] if len(tables) == 1 else [out.with_name(f"{out.stem}_{n}{out.suffix}") for n in range(1, len(tables) + 1)]
     for path, rows in zip(paths, tables.values()):
         with open(path, "w", encoding="utf-8-sig", newline="") as fh:
-            csv.writer(fh).writerows(rows)
+            csv.writer(fh).writerows([[_safe(c) for c in row] for row in rows])
     return paths

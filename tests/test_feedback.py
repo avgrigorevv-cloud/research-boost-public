@@ -98,3 +98,15 @@ def test_cli_feedback_end_to_end(folder, tmp_path, capsys):
     assert cli.main(["feedback", str(folder), "--out", str(out)]) == 0
     assert rows_of(out)[1][0] == "s1-1"
     assert "3" in capsys.readouterr().out
+
+
+def test_csv_cells_that_look_like_formulas_are_neutralized(tmp_path):
+    f = tmp_path / "in"
+    f.mkdir()
+    e = export("=SUM(1)", ["disagree", "agree"], {1: "=HYPERLINK(\"x\")"})
+    e["answers"][1]["problem"] = "+cmd"
+    put(f, "a.json", e)
+    (path,) = write_csv(build_tables(load_answers(f)[0]), tmp_path / "o.csv")
+    rows = rows_of(path)
+    assert rows[1][7].startswith("=SUM(1): ") is False and rows[1][7][0] not in "=+-@"
+    assert rows[2][3].startswith("'+cmd")
