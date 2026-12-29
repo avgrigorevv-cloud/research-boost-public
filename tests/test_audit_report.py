@@ -64,7 +64,7 @@ def test_box_overlay_uses_percentages_and_class_color(tmp_path):
     h = render_audit(_run(tmp_path, [_f(klass="critical", box=Box(40, 20, 100, 50))]), tmp_path)
     assert "left:10.00%" in h and "top:10.00%" in h and "width:25.00%" in h and "height:25.00%" in h
     assert 'class="box k-critical"' in h
-    assert "<script" not in h
+    assert h.count("<script") == 2  # only the report's own feedback data and code
 
 
 def test_box_css_and_pin(tmp_path):
@@ -111,7 +111,9 @@ def test_error_screen_shows_error_text(tmp_path):
 def test_all_model_text_escaped(tmp_path):
     h = render_audit(_run(tmp_path, [_f(problem="<script>a</script>", fix="<script>b</script>")]), tmp_path)
     h2 = render_audit(_run(tmp_path, status="error", error="<script>c</script>"), tmp_path)
-    assert "<script" not in h and "<script" not in h2
+    # the report has two own script tags (feedback data and code); none may come from model text
+    assert h.count("<script") == 2 and h2.count("<script") == 2
+    assert "<script>a" not in h and "<script>b" not in h and "<script>c" not in h2
     assert "&lt;script&gt;a" in h
 
 
@@ -173,7 +175,7 @@ def test_seven_findings_split_into_three_cards(tmp_path):
     assert [c.count('class="finding"') for c in cards] == [3, 3, 1]
     assert [c.count('class="box ') for c in cards] == [3, 3, 1]
     assert "часть 2 из 3" in cards[1] and "часть 3 из 3" in cards[2] and "часть" not in cards[0]
-    nums = [int(n) for n in re.findall(r'class="finding"><div class="head"><span class="num">(\d+)<', h)]
+    nums = [int(n) for n in re.findall(r'class="finding"[^>]*><div class="head"><span class="num">(\d+)<', h)]
     assert nums == list(range(1, 8))
     assert "Экран 1 из 1" in cards[0] and "ЭКРАН / ШАГ" not in h
 
