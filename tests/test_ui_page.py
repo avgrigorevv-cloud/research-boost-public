@@ -3,6 +3,7 @@
 import json
 import re
 import sys
+from pathlib import Path
 
 import pytest
 from playwright.sync_api import expect, sync_playwright
@@ -448,4 +449,22 @@ def test_antigravity_appears_only_when_ready(browser, srv):
     page = open_page(browser, srv)
     expect(page.locator("#cli-seg").get_by_role("radio")).to_have_text(["Claude", "Codex"])
     expect(page.locator("#cli-hints li")).to_have_count(0)
+    page.context.close()
+
+
+def test_report_served_by_ui_can_save_answers(browser, srv):
+    page = open_page(browser, srv)
+    fill_proto(page)
+    page.click("#go")
+    expect(page.locator("#v-done")).to_be_visible(timeout=20000)
+    with page.context.expect_page() as info:
+        page.click("#open")
+    tab = info.value
+    tab.wait_for_load_state()
+    tab.locator(".fb-disagree").first.click()
+    tab.locator(".fb-comment").first.fill("не согласен")
+    with tab.expect_download() as d:
+        tab.click("#fb-save")
+    data = json.loads(Path(d.value.path()).read_text(encoding="utf-8"))
+    assert data["answers"][0]["verdict"] == "disagree" and data["answers"][0]["comment"] == "не согласен"
     page.context.close()
