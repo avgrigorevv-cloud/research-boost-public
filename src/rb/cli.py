@@ -18,7 +18,7 @@ from rb.audit.loop import DEFAULT_PROMPT, PROMPTS, audit_screens
 from rb.audit.compare import render_audit_comparison
 from rb.audit.report import write_audit
 from rb.audit.store import load_audit
-from rb.audit.sources import SourceError, folder_screens, run_screens
+from rb.audit.sources import SourceError, folder_screens, html_screens, run_screens
 from rb.loop import run_session
 from rb.compare import render_comparison
 from rb.report import load_run, save_run, write_report
@@ -62,6 +62,7 @@ def build_parser() -> argparse.ArgumentParser:
     src.add_argument("--run", help="run directory with run.json")
     src.add_argument("--folder", help="folder with PNG/JPEG screens")
     src.add_argument("--figma", help="Figma prototype link; frames come from --nodes")
+    src.add_argument("--html", help="HTML file or page address: screenshots are taken, up to 4 screens while scrolling down")
     aud.add_argument("--nodes", default=None, help="Figma frame ids, e.g. 1000:2000,1001:2007")
     aud.add_argument("--model", required=True, choices=MODELS)
     aud.add_argument("--cli-model", default=None)
@@ -162,6 +163,11 @@ def cmd_audit(a: argparse.Namespace) -> int:
         elif a.folder:
             path = Path(a.folder).resolve()
             screens, source = folder_screens(path), f"папка {path.name}"
+        elif a.html:
+            path = out_dir
+            screens = html_screens(a.html, out_dir)
+            host = urlparse(a.html).netloc or Path(a.html).name
+            source = f"HTML: {host}"
         else:
             path = out_dir
             nodes = parse_nodes(a.nodes)

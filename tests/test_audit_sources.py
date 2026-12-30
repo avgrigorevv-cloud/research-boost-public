@@ -79,3 +79,14 @@ def test_missing_folder_raises_source_error(tmp_path):
     f.write_bytes(_png(1, 1))
     with pytest.raises(SourceError):
         folder_screens(f)
+
+
+def test_html_screens_scrolls_a_long_page_and_stops_on_a_short_one(tmp_path):
+    from rb.audit.sources import html_screens
+    long_page = tmp_path / "long.html"
+    long_page.write_text("<body style='margin:0'><div style='height:2000px;background:linear-gradient(red,blue)'>x</div></body>")
+    short = tmp_path / "short.html"
+    short.write_text("<body><h1>Привет</h1></body>")
+    many = html_screens(str(long_page), tmp_path / "a")
+    assert len(many) == 3 and all(s.image.is_file() for s in many)
+    assert len(html_screens(str(short), tmp_path / "b")) == 1

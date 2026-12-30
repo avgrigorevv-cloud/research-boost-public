@@ -197,3 +197,21 @@ def test_audit_prints_progress_lines_for_rb_ui(tmp_path, monkeypatch, capsys):
                      "--thorough"]) == 0
     lines = [l for l in capsys.readouterr().out.splitlines() if l.startswith("[progress]")]
     assert lines == [f"[progress] screen {s}/2 pass {p}/3" for s in (1, 2) for p in (1, 2, 3)]
+
+
+def test_audit_from_an_html_page(tmp_path, monkeypatch):
+    page = tmp_path / "proto.html"
+    page.write_text("<body><h1>Запись к врачу</h1><button>Далее</button></body>", encoding="utf-8")
+    _patch(monkeypatch, FakeAdapter([GOOD]))
+    out = tmp_path / "out"
+    assert cli.main(["audit", "--html", str(page), "--model", "claude", "--quick", "--out", str(out)]) == 0
+    d = next(out.iterdir())
+    data = json.loads((d / "audit.json").read_text(encoding="utf-8"))
+    assert data["source"] == "HTML: proto.html"
+    assert (d / "audit.html").exists() and str(tmp_path) not in (d / "audit.html").read_text(encoding="utf-8")
+
+
+def test_audit_html_page_that_does_not_open_exits_2(tmp_path, monkeypatch, capsys):
+    _patch(monkeypatch, FakeAdapter([]))
+    assert cli.main(["audit", "--html", "http://127.0.0.1:9/", "--model", "claude", "--quick", "--out", str(tmp_path)]) == 2
+    assert "Не удалось открыть страницу" in capsys.readouterr().err

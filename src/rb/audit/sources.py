@@ -56,3 +56,53 @@ def folder_screens(folder: Path) -> list[Screen]:
     for p in files:
         _check(p)
     return [Screen(f"s{i}", p.name, p) for i, p in enumerate(files, 1)]
+
+
+HTML_VIEWPORT = (390, 844)
+HTML_MAX_SCREENS = 4
+
+
+def html_screens(target: str, out_dir: Path, max_screens: int = HTML_MAX_SCREENS) -> list[Screen]:
+    """Screenshots of an HTML page (file path or http(s) address): the first screen, then scrolling down."""
+    from playwright.sync_api import Error as PlaywrightError
+    from playwright.sync_api import sync_playwright
+
+    from rb.eye.html import _to_url
+
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    url = _to_url(target)
+    w, h = HTML_VIEWPORT
+    screens: list[Screen] = []
+    seen: set[str] = set()
+    try:
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch()
+            try:
+                page = browser.new_page(viewport={"width": w, "height": h})
+                page.goto(url)
+                try:
+                    page.wait_for_load_state(timeout=10000)
+                except PlaywrightError:
+                    pass  # a slow page is captured as it is
+                total = page.evaluate("document.documentElement.scrollHeight")
+                for i in range(max_screens):
+                    page.evaluate("y => window.scrollTo(0, y)", i * h)
+                    page.wait_for_timeout(400)
+                    data = page.screenshot()
+                    digest = hashlib.sha256(data).hexdigest()
+                    if digest in seen:
+                        break  # the page did not scroll any further
+                    seen.add(digest)
+                    path = out_dir / f"html_{len(screens) + 1}.png"
+                    path.write_bytes(data)
+                    screens.append(Screen(f"s{len(screens) + 1}", f"экран {len(screens) + 1}", path))
+                    if (i + 1) * h >= total:
+                        break
+            finally:
+                browser.close()
+    except PlaywrightError as e:
+        raise SourceError(f"Не удалось открыть страницу {target}: {str(e).splitlines()[0]}") from e
+    if not screens:
+        raise SourceError(f"Не удалось снять скриншоты страницы {target}")
+    return screens
