@@ -12,16 +12,23 @@ CLASS_LABELS = {"critical": "Критичная", "debt": "UX-долг", "minor"
 SCALE_NOTE = "Оценка от 1 до 5, где 5 самое тяжёлое"
 
 EXTRA_CSS = """
-.fb{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-.fb button{font:inherit;font-size:13px;padding:4px 12px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--ink);cursor:pointer}
-.fb .fb-agree[aria-pressed=true]{border-color:var(--ok);color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
-.fb .fb-disagree[aria-pressed=true]{border-color:var(--bad);color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,transparent)}
-.fb .fb-comment{flex:1 1 100%;min-height:60px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:rgba(7,11,19,.4);color:var(--ink);font:inherit;resize:vertical}
+.fb{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.fb button{font:600 14px/1 var(--f-body);padding:10px 18px;border-radius:999px;border:0;background:var(--field);color:var(--ink);cursor:pointer;transition:filter .2s,background-color .2s}
+.fb button:hover{filter:brightness(1.15)}
+.fb .fb-agree[aria-pressed=true]{background:var(--ok);color:#fff}
+.fb .fb-disagree[aria-pressed=true]{background:var(--bad);color:#fff}
+.fb .fb-comment{flex:1 1 100%;min-height:72px;padding:12px 14px;border-radius:14px;border:1px solid transparent;background:var(--field);color:var(--ink);font:inherit;font-size:15px;resize:vertical}
+.fb .fb-comment:focus{outline:none;border-color:var(--accent)}
 .fb .fb-comment[hidden]{display:none}
-.fbbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
-.fbbar input{font:inherit;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:rgba(7,11,19,.4);color:var(--ink);min-width:180px}
-.fbbar button{font:inherit;padding:7px 16px;border-radius:999px;border:1px solid var(--accent);background:none;color:var(--ink);cursor:pointer}
+.fbbar{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;position:sticky;top:12px;z-index:5;padding:14px 18px;-webkit-backdrop-filter:saturate(1.8) blur(20px);backdrop-filter:saturate(1.8) blur(20px);background:color-mix(in srgb,var(--surface) 78%,transparent)}
+.fbbar label{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:14px}
+.fbbar input{font:inherit;font-size:15px;padding:8px 12px;border-radius:10px;border:1px solid transparent;background:var(--field);color:var(--ink);min-width:170px}
+.fbbar input:focus{outline:none;border-color:var(--accent)}
+.fbbar #fb-count{font-weight:600;font-variant-numeric:tabular-nums;margin-left:auto}
+.fbbar button{font:600 15px/1 var(--f-body);padding:11px 20px;border-radius:999px;border:0;background:var(--accent);color:#fff;cursor:pointer}
+.fbbar button:hover{filter:brightness(1.1)}
 .fbbar .hint{flex:1 1 100%;color:var(--muted);font-size:13px}
+.finding.cur{background:var(--field);border-radius:16px}
 .k-critical{--c:var(--bad)}.k-debt{--c:var(--warn)}.k-minor{--c:var(--hard)}
 .k-critical{--bc:#e11942}.k-debt{--bc:#f5851a}.k-minor{--bc:#1a5cf0}
 .kl{color:var(--c);font-weight:600}
@@ -34,22 +41,22 @@ EXTRA_CSS = """
 .box.el span{transform:translate(0,0) translateY(-40%)}
 .box.et span{transform:translate(-40%,0)}
 .box.el.et span{transform:none}
-.finding{border-top:1px solid var(--line);padding-top:12px;margin-top:12px;display:grid;gap:6px}
-.panel{display:grid;gap:20px;padding:28px}
-.gauges{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
-.gauge{background:var(--surface);padding:16px;display:grid;gap:4px;align-content:start}
-.big{font:700 44px/1 var(--f-head);font-variant-numeric:tabular-nums;color:var(--c,var(--ink))}
+.finding{border-top:1px solid var(--line-2);padding:16px 12px 12px;margin:12px -12px 0;display:grid;gap:8px;font-size:16px;line-height:1.5;transition:background-color .25s}
+.panel{display:grid;gap:20px;padding:32px}
+.gauges{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line-2);border-radius:var(--r);overflow:hidden}
+.gauge{background:var(--surface-2);padding:20px;display:grid;gap:4px;align-content:start}
+.big{font:700 52px/1 var(--f-head);letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--c,var(--ink))}
 .gauge.total .big{color:var(--accent)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .meter{display:inline-flex;gap:3px;align-items:center}
-.meter i{width:16px;height:6px;border-radius:3px;background:var(--line)}
+.meter i{width:16px;height:6px;border-radius:3px;background:var(--field)}
 .meter i.on{background:var(--c,var(--ink))}
 .score{display:inline-flex;gap:8px;align-items:center}
-ul.rules{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
-ul.rules li{display:grid;grid-template-columns:2.5ch minmax(0,1fr) minmax(60px,160px);gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+ul.rules{list-style:none;margin:0;padding:0;border-top:1px solid var(--line-2)}
+ul.rules li{display:grid;grid-template-columns:2.5ch minmax(0,1fr) minmax(60px,160px);gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line-2)}
 .rcount{font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink)}
-.rbar{height:4px;border-radius:2px;background:var(--line);overflow:hidden}
-.rbar i{display:block;height:100%;background:var(--muted);border-radius:inherit}
+.rbar{height:6px;border-radius:3px;background:var(--field);overflow:hidden}
+.rbar i{display:block;height:100%;background:var(--accent);border-radius:inherit}
 @media(max-width:480px){ul.rules li{grid-template-columns:2.5ch minmax(0,1fr)}.rbar{display:none}}
 """
 
@@ -198,6 +205,17 @@ document.addEventListener("input",function(e){
   if(!e.target.classList.contains("fb-comment"))return;
   var id=e.target.closest(".finding").getAttribute("data-fid"),x=S.a[id]||{v:"disagree",c:""};x.c=e.target.value;S.a[id]=x;store();
 });
+var cur=-1;
+function items(){return [].slice.call(document.querySelectorAll(".finding[data-fid]"))}
+function focusAt(i){var a=items();if(!a.length)return;cur=Math.max(0,Math.min(a.length-1,i));
+  a.forEach(function(el,k){el.classList.toggle("cur",k===cur)});a[cur].scrollIntoView({block:"center",behavior:"smooth"})}
+document.addEventListener("keydown",function(e){
+  var t=e.target;if(t&&/^(input|textarea)$/i.test(t.tagName)||e.metaKey||e.ctrlKey||e.altKey)return;
+  var k=e.key.toLowerCase();
+  if(k==="j"){e.preventDefault();focusAt(cur+1)}
+  else if(k==="k"){e.preventDefault();focusAt(cur<0?0:cur-1)}
+  else if((k==="a"||k==="d")&&cur>=0){e.preventDefault();items()[cur].querySelector(k==="a"?".fb-agree":".fb-disagree").click()}
+});
 document.getElementById("fb-save").addEventListener("click",function(){
   var out={report:D.report,reviewer:(S.name||"").trim(),saved:new Date().toISOString(),answers:D.findings.map(function(f){
     var x=S.a[f.id]||{v:"none",c:""};
@@ -226,7 +244,7 @@ def _feedback_block(run: AuditRun) -> str:
             f'<span id="fb-count" role="status">Отмечено 0 из {len(snap)}</span>'
             f'<button type="button" id="fb-save">Сохранить ответы</button>'
             f'<div class="hint">Отметьте каждую находку: согласны или нет. Если не согласны, напишите почему. '
-            f'Потом сохраните файл и пришлите его владельцу продукта.</div></div>'
+            f'Потом сохраните файл и пришлите его владельцу продукта. Клавиши: J и K переходят между находками, A отмечает «согласен», D «не согласен».</div></div>'
             f'<script type="application/json" id="fb-data">{blob}</script>')
 
 
