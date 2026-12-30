@@ -81,8 +81,9 @@ button{cursor:pointer}
 .qw{position:relative;flex:none;display:inline-flex}
 .q{padding:0;background:none}
 .q[aria-expanded=true]{color:#fff;background:var(--accent)}
-.qp{position:absolute;right:0;top:30px;z-index:20;width:270px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:13px;line-height:1.45;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.qp{position:absolute;right:0;top:30px;z-index:20;width:300px;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:13px;line-height:1.45;box-shadow:0 8px 24px rgba(0,0,0,.4)}
 .qp[hidden]{display:none}
+.qp ul{margin:0;padding-left:18px}.qp li{margin:0 0 6px}.qp li:last-child{margin:0}
 .in{width:100%;min-height:46px;padding:8px 14px;border-radius:12px;border:1px solid transparent;background:var(--field);font-size:16px;transition:border-color .25s,box-shadow .25s}
 .in::placeholder{color:var(--dim)}
 .in:focus{outline:none;border-color:var(--hard);box-shadow:0 0 0 3px rgba(124,150,255,.14)}
@@ -228,7 +229,7 @@ box-shadow:0 0 0 1px rgba(255,255,255,.09),0 30px 60px -24px rgba(0,0,0,.9);tran
      <div class="thumbs" id="thumbs" hidden></div>
      <span class="kind" id="kind"></span>
      <button type="button" class="pick" id="pick">выбрать файлы</button>
-     <span class="qw"><button type="button" class="q" id="q" aria-label="Подсказка" aria-expanded="false" aria-controls="qp">?</button><div class="qp" id="qp" role="note" hidden>Ссылка: прототип Figma или адрес страницы, они должны открываться без входа в аккаунт. Файлы: PNG или JPEG, до 12 штук.</div></span>
+     <span class="qw"><button type="button" class="q" id="q" aria-label="Подсказка" aria-expanded="false" aria-controls="qp">?</button><div class="qp" id="qp" role="note" hidden><ul><li>Прототип Figma: ссылка вида figma.com/proto/…</li><li>HTML прототип: адрес страницы, http или https</li><li>Ссылки должны открываться без входа в аккаунт</li><li>Скриншоты: PNG или JPEG, до 12 штук</li></ul></div></span>
      <input type="file" id="file" accept="image/png,image/jpeg" multiple hidden>
     </div>
     <p class="note" id="zone-note" role="status" aria-live="polite"></p>
