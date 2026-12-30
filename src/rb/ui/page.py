@@ -230,7 +230,7 @@ box-shadow:0 0 0 1px rgba(255,255,255,.09),0 30px 60px -24px rgba(0,0,0,.9);tran
      <div class="thumbs" id="thumbs" hidden></div>
      <span class="kind" id="kind"></span>
      <button type="button" class="pick" id="pick">выбрать файлы</button>
-     <span class="qw"><button type="button" class="q" id="q" aria-label="Подсказка" aria-expanded="false" aria-controls="qp">?</button><div class="qp" id="qp" role="note" hidden><ul><li>Прототип Figma: ссылка вида figma.com/proto/…</li><li>HTML прототип: только файлом .html, один самодостаточный файл (стили и картинки внутри)</li><li>Ссылка на Figma должна открываться без входа в аккаунт</li><li>Скриншоты: PNG или JPEG, до 12 штук</li></ul></div></span>
+     <span class="qw"><button type="button" class="q" id="q" aria-label="Подсказка" aria-expanded="false" aria-controls="qp">?</button><div class="qp" id="qp" role="note" hidden><ul><li>Прототип Figma: ссылка вида figma.com/proto/…, она должна открываться без входа в аккаунт</li><li>HTML прототип: только файлом .html, один самодостаточный файл (стили и картинки внутри)</li><li>Скриншоты: PNG или JPEG, до 12 штук</li></ul></div></span>
      <input type="file" id="file" accept="image/png,image/jpeg,.html,.htm,text/html" multiple hidden>
     </div>
     <p class="note" id="zone-note" role="status" aria-live="polite"></p>
