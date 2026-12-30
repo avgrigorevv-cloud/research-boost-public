@@ -346,7 +346,7 @@ def test_prototype_link_is_validated_server_side(srv):
            "https://user:pass@example.com/x", "https://user@example.com/x", "https://example.com/a b",
            "https://example.com/\x00", "https://example.com/\nx", "https://example.com/\tx", "http://",
            "https://example.com:99999/", "https://" + "a" * 2000 + ".com", "example.com", "//example.com/x",
-           "https://example.com\\@evil.com/"]
+           "https://example.com\\@evil.com/", "https://example.com/app", "http://localhost:3000/app"]
     for url in bad:
         code, _, body = post_json(srv, "/api/start", {**PROTO, "url": url})
         msg = json.loads(body)["error"]
@@ -354,7 +354,7 @@ def test_prototype_link_is_validated_server_side(srv):
         assert len(url) < 10 or url not in msg
     assert json.loads(request(srv, "GET", "/api/state")[2])["phase"] == "idle"
     assert not (srv.args_file.parent / "args.json.run.json").exists()
-    assert ui.is_http_url("http://localhost:3000/app") and ui.is_http_url(URL)
+    assert ui.is_figma_url(URL) and not ui.is_figma_url("https://example.com/app")
 
 
 def test_prototype_persona_goal_and_steps_are_validated(srv):

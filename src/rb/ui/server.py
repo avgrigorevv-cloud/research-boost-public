@@ -129,19 +129,6 @@ def is_figma_url(url: str) -> bool:
     return u.scheme == "https" and (host == "figma.com" or host.endswith(".figma.com")) and len(url) < 2000
 
 
-def is_http_url(url: str) -> bool:
-    """A page address for `rb run`: http(s), a host, no login in the URL, no spaces or control chars."""
-    if not url or len(url) > MAX_URL or CONTROL.search(url) or " " in url or "\\" in url:
-        return False
-    try:
-        u = urlparse(url)
-        host = u.hostname
-        u.port  # raises on a bad port
-    except ValueError:
-        return False
-    return u.scheme in ("http", "https") and bool(host) and "@" not in u.netloc
-
-
 def list_audiences(folder: Path) -> list[dict]:
     """./audiences/*.md as {name, title, text}; title is the first line without the leading #."""
     out = []
@@ -333,9 +320,9 @@ class UIServer:
             raise BadRequest("Для прототипа нужен один HTML файл.")
         if html is not None and (len(html) > MAX_FILE_BYTES or b"\x00" in html[:1024]):
             raise BadRequest("Файл не похож на HTML или больше 15 МБ.")
-        if html is None and not is_http_url(url):
-            raise BadRequest("Вставьте ссылку на прототип Figma или адрес страницы. "
-                             "Она начинается с https:// или http:// и не содержит логина и пароля.")
+        if html is None and not is_figma_url(url):
+            raise BadRequest("Вставьте ссылку на прототип Figma, она начинается с https://www.figma.com/. "
+                             "HTML прототип загрузите файлом.")
         persona = str(form.get("persona") or "").strip()
         if not persona:
             raise BadRequest("Опишите, кто пользователь, или выберите аудиторию из списка.")

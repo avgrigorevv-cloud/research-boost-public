@@ -226,11 +226,11 @@ box-shadow:0 0 0 1px rgba(255,255,255,.09),0 30px 60px -24px rgba(0,0,0,.9);tran
    <label class="lbl" for="link">Что проверяем</label>
    <div class="ctl">
     <div class="zone" id="zone">
-     <input id="link" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Вставьте ссылку или перетащите файлы">
+     <input id="link" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Ссылка на Figma или файл HTML, PNG, JPEG">
      <div class="thumbs" id="thumbs" hidden></div>
      <span class="kind" id="kind"></span>
      <button type="button" class="pick" id="pick">выбрать файлы</button>
-     <span class="qw"><button type="button" class="q" id="q" aria-label="Подсказка" aria-expanded="false" aria-controls="qp">?</button><div class="qp" id="qp" role="note" hidden><ul><li>Прототип Figma: ссылка вида figma.com/proto/…</li><li>HTML прототип: адрес страницы (http или https) или файл .html, один самодостаточный файл</li><li>Ссылки должны открываться без входа в аккаунт</li><li>Скриншоты: PNG или JPEG, до 12 штук</li></ul></div></span>
+     <span class="qw"><button type="button" class="q" id="q" aria-label="Подсказка" aria-expanded="false" aria-controls="qp">?</button><div class="qp" id="qp" role="note" hidden><ul><li>Прототип Figma: ссылка вида figma.com/proto/…</li><li>HTML прототип: только файлом .html, один самодостаточный файл (стили и картинки внутри)</li><li>Ссылка на Figma должна открываться без входа в аккаунт</li><li>Скриншоты: PNG или JPEG, до 12 штук</li></ul></div></span>
      <input type="file" id="file" accept="image/png,image/jpeg,.html,.htm,text/html" multiple hidden>
     </div>
     <p class="note" id="zone-note" role="status" aria-live="polite"></p>
@@ -427,6 +427,7 @@ function urlProblem(){
   if(u.protocol!=="https:"&&u.protocol!=="http:")return "Ссылка должна начинаться с https:// или http://";
   if(u.username||u.password)return "Уберите из ссылки логин и пароль";
   if(!u.hostname)return "Ссылка выглядит неверно";
+  if(u.hostname!=="figma.com"&&!/\.figma\.com$/.test(u.hostname))return "Ссылка только на Figma. HTML прототип загрузите файлом";
   return "";
 }
 /* row 2: CLI, detected on load and when the window gets focus again */
@@ -465,7 +466,7 @@ tg.addEventListener("click",function(){S.thorough=!S.thorough;tg.setAttribute("a
 function screens(){var src=source();return src==="screens"?S.files.length:src==="proto"?STEPS:0}
 function problem(){
   var src=source();
-  if(src==="none")return "Вставьте ссылку или добавьте скриншоты или HTML файл";
+  if(src==="none")return "Вставьте ссылку на Figma или добавьте файлы";
   if(src==="proto"){var up=urlProblem();if(up)return up;
     var g=$("goal").value.trim();if(!g)return "Напишите цель";
     if(g.length>D.max_goal)return "Цель длиннее "+D.max_goal+" знаков"}
