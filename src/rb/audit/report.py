@@ -47,7 +47,7 @@ summary::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px
 details[open]>summary::after{transform:rotate(-135deg)}
 summary span{color:var(--muted);font-weight:400;font-size:14px}
 .box{position:absolute;box-sizing:border-box;min-width:18px;min-height:18px}
-.box::before{content:"";position:absolute;inset:-6px;border:2.5px solid var(--bc);border-radius:9px;box-shadow:0 0 0 1.5px rgba(255,255,255,.95),inset 0 0 0 1.5px rgba(255,255,255,.95),0 2px 8px rgba(0,0,0,.25);pointer-events:none}
+.box::before{content:"";position:absolute;inset:-6px;border:1.5px solid var(--bc);border-radius:8px;box-shadow:0 0 0 1px rgba(255,255,255,.9),inset 0 0 0 1px rgba(255,255,255,.9);pointer-events:none}
 .box span{position:absolute;left:-6px;top:-6px;transform:translate(-62%,-62%);width:22px;height:22px;border-radius:50%;background:var(--bc);color:#fff;font:700 12px/22px var(--f-body);text-align:center;box-shadow:0 0 0 2px #fff,0 2px 6px rgba(0,0,0,.35);z-index:1}
 .box.el span{transform:translate(0,-62%)}
 .box.et span{transform:translate(-62%,0)}
