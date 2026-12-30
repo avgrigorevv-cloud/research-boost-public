@@ -76,10 +76,10 @@ def test_default_state_is_three_rows_and_a_button(browser, srv):
     expect(card.get_by_role("switch")).to_have_count(1)
     expect(card.get_by_role("button")).to_have_text(["выбрать файлы", "?", "Запустить проверку"])
     expect(card.get_by_role("combobox")).to_have_count(0)
-    expect(page.locator("#link")).to_have_attribute("placeholder", "Вставьте ссылку или перетащите скриншоты")
+    expect(page.locator("#link")).to_have_attribute("placeholder", "Вставьте ссылку или перетащите файлы")
     expect(page.locator("#goal")).to_be_hidden()
     expect(page.locator("#go")).to_have_text("Запустить проверку")
-    expect(page.locator("#why")).to_have_text("Вставьте ссылку или добавьте скриншоты")
+    expect(page.locator("#why")).to_have_text("Вставьте ссылку или добавьте скриншоты или HTML файл")
     expect(page.locator("#tg-d")).to_have_text("3 прохода: стабильнее, но втрое дольше и дороже по подписке")
     assert "97%" in page.locator("#thorough").get_attribute("title")
     page.context.close()
@@ -154,7 +154,7 @@ def test_upload_real_png_and_reject_renamed_text(browser, srv, pngs, tmp_path):
     fake = tmp_path / "notes.png"
     fake.write_text("this is text, not a picture")
     page.set_input_files("#file", [str(fake)])
-    expect(page.locator("#zone-note")).to_contain_text("не PNG и не JPEG")
+    expect(page.locator("#zone-note")).to_contain_text("не PNG, не JPEG и не HTML")
     expect(page.locator("#thumbs .th")).to_have_count(1)
     page.click("#thumbs .th .x")
     expect(page.locator("#thumbs .th")).to_have_count(0)
@@ -173,7 +173,7 @@ def test_drop_files_onto_the_zone(browser, srv):
         document.getElementById('zone').dispatchEvent(new DragEvent('drop', {dataTransfer: dt, bubbles: true, cancelable: true}));
     }""", png)
     expect(page.locator("#thumbs .th")).to_have_count(1)
-    expect(page.locator("#zone-note")).to_contain_text("«b.png» не PNG и не JPEG")
+    expect(page.locator("#zone-note")).to_contain_text("«b.png» не PNG, не JPEG и не HTML")
     expect(page.locator("#go")).to_be_enabled()
     page.context.close()
 
@@ -468,3 +468,19 @@ def test_report_served_by_ui_can_save_answers(browser, srv):
     data = json.loads(Path(d.value.path()).read_text(encoding="utf-8"))
     assert data["answers"][0]["verdict"] == "disagree" and data["answers"][0]["comment"] == "не согласен"
     page.context.close()
+
+
+def test_html_file_becomes_a_prototype_chip_and_asks_for_a_goal(browser, srv, tmp_path):
+    page = open_page(browser, srv)
+    f = tmp_path / "proto.html"
+    f.write_text("<html><body>hi</body></html>", encoding="utf-8")
+    page.set_input_files("#file", str(f))
+    expect(page.locator(".chip")).to_contain_text("proto.html")
+    expect(page.locator("#goal")).to_be_visible()
+    expect(page.locator("#kind")).to_have_text("HTML файл")
+    expect(page.locator("#go")).to_be_disabled()
+    page.fill("#goal", "Записаться к врачу")
+    expect(page.locator("#go")).to_be_enabled()
+    page.locator(".chip .x").click()
+    expect(page.locator(".chip")).to_have_count(0)
+    expect(page.locator("#link")).to_be_visible()

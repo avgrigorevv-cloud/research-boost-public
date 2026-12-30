@@ -83,6 +83,7 @@ button{cursor:pointer}
 .q[aria-expanded=true]{color:#fff;background:var(--accent)}
 .qp{position:absolute;right:0;top:30px;z-index:20;width:300px;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:13px;line-height:1.45;box-shadow:0 8px 24px rgba(0,0,0,.4)}
 .qp[hidden]{display:none}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:8px 8px 8px 14px;border-radius:999px;background:var(--surface-3);font-size:14px;max-width:100%}.chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chip .x{border:0;background:var(--field);color:var(--ink);width:22px;height:22px;border-radius:50%;cursor:pointer;font-size:15px;line-height:1}
 .qp ul{margin:0;padding-left:18px}.qp li{margin:0 0 6px}.qp li:last-child{margin:0}
 .in{width:100%;min-height:46px;padding:8px 14px;border-radius:12px;border:1px solid transparent;background:var(--field);font-size:16px;transition:border-color .25s,box-shadow .25s}
 .in::placeholder{color:var(--dim)}
@@ -225,12 +226,12 @@ box-shadow:0 0 0 1px rgba(255,255,255,.09),0 30px 60px -24px rgba(0,0,0,.9);tran
    <label class="lbl" for="link">Что проверяем</label>
    <div class="ctl">
     <div class="zone" id="zone">
-     <input id="link" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Вставьте ссылку или перетащите скриншоты">
+     <input id="link" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Вставьте ссылку или перетащите файлы">
      <div class="thumbs" id="thumbs" hidden></div>
      <span class="kind" id="kind"></span>
      <button type="button" class="pick" id="pick">выбрать файлы</button>
-     <span class="qw"><button type="button" class="q" id="q" aria-label="Подсказка" aria-expanded="false" aria-controls="qp">?</button><div class="qp" id="qp" role="note" hidden><ul><li>Прототип Figma: ссылка вида figma.com/proto/…</li><li>HTML прототип: адрес страницы, http или https</li><li>Ссылки должны открываться без входа в аккаунт</li><li>Скриншоты: PNG или JPEG, до 12 штук</li></ul></div></span>
-     <input type="file" id="file" accept="image/png,image/jpeg" multiple hidden>
+     <span class="qw"><button type="button" class="q" id="q" aria-label="Подсказка" aria-expanded="false" aria-controls="qp">?</button><div class="qp" id="qp" role="note" hidden><ul><li>Прототип Figma: ссылка вида figma.com/proto/…</li><li>HTML прототип: адрес страницы (http или https) или файл .html, один самодостаточный файл</li><li>Ссылки должны открываться без входа в аккаунт</li><li>Скриншоты: PNG или JPEG, до 12 штук</li></ul></div></span>
+     <input type="file" id="file" accept="image/png,image/jpeg,.html,.htm,text/html" multiple hidden>
     </div>
     <p class="note" id="zone-note" role="status" aria-live="polite"></p>
     <input class="in goal" id="goal" type="text" autocomplete="off" maxlength="300" aria-label="Цель" placeholder="Цель, например: записаться к врачу" hidden>
@@ -338,7 +339,7 @@ box-shadow:0 0 0 1px rgba(255,255,255,.09),0 30px 60px -24px rgba(0,0,0,.9);tran
 "use strict";
 var D=JSON.parse(document.getElementById("data").textContent);
 var $=function(id){return document.getElementById(id)};
-var S={files:[],model:"claude",modelPicked:false,thorough:false,status:null,busy:false,kind:"audit"};
+var S={html:null,files:[],model:"claude",modelPicked:false,thorough:false,status:null,busy:false,kind:"audit"};
 var MAXF=D.max_files,MAXB=D.max_file_mb*1024*1024,SEC=D.seconds_per_screen,P3=D.thorough_passes,SSTEP=D.seconds_per_step,STEPS=D.steps.default;
 var DEFAULT_PERSONA="Обычный человек, впервые открывает этот сервис с телефона и хочет быстро решить свою задачу без лишних шагов.";
 (function(){var b=$("q"),p=$("qp");
@@ -347,7 +348,7 @@ b.addEventListener("click",function(e){e.stopPropagation();set(p.hidden)});
 document.addEventListener("click",function(e){if(!p.contains(e.target))set(false)});
 document.addEventListener("keydown",function(e){if(e.key==="Escape")set(false)})})();
 function link(){return $("link").value.trim()}
-function source(){return S.files.length?"screens":link()?"proto":"none"}
+function source(){return S.html?"proto":S.files.length?"screens":link()?"proto":"none"}
 
 function plural(n,a,b,c){var m=Math.abs(n)%100,k=m%10;if(m>10&&m<20)return c;if(k>1&&k<5)return b;if(k===1)return a;return c}
 function minutes(sec){var m=Math.max(1,Math.round(sec/60));return m+" "+plural(m,"минуты","минут","минут")}
@@ -369,12 +370,18 @@ function magic(file){return file.slice(0,8).arrayBuffer().then(function(b){var a
   if(a.length>=3&&a[0]===0xFF&&a[1]===0xD8&&a[2]===0xFF)return "jpg";return null})}
 function addFiles(list){
   var arr=[].slice.call(list||[]),notes=[];if(!arr.length)return;
+  var hf=arr.filter(function(f){return /\.html?$/i.test(f.name)})[0];
+  if(hf){
+    if(hf.size>MAXB)notes.push("«"+hf.name+"» больше "+D.max_file_mb+" МБ, пропущен");
+    else{S.files.forEach(function(it){URL.revokeObjectURL(it.url)});S.files=[];S.html=hf;$("link").value=""}
+    var n0=$("zone-note");n0.textContent=notes.join(". ");n0.classList.toggle("err",notes.length>0);renderThumbs();update();return;
+  }
   Promise.all(arr.map(function(f){return magic(f).then(function(k){return {f:f,k:k}})})).then(function(res){
     res.forEach(function(r){
-      if(!r.k){notes.push("«"+r.f.name+"» не PNG и не JPEG, пропущен");return}
+      if(!r.k){notes.push("«"+r.f.name+"» не PNG, не JPEG и не HTML, пропущен");return}
       if(r.f.size>MAXB){notes.push("«"+r.f.name+"» больше "+D.max_file_mb+" МБ, пропущен");return}
       if(S.files.length>=MAXF){notes.push("Не больше "+MAXF+" файлов");return}
-      S.files.push({file:r.f,url:URL.createObjectURL(r.f)});
+      S.html=null;S.files.push({file:r.f,url:URL.createObjectURL(r.f)});
     });
     if(S.files.length)$("link").value="";
     var n=$("zone-note");n.textContent=notes.filter(function(v,i,a){return a.indexOf(v)===i}).join(". ");n.classList.toggle("err",notes.length>0);
@@ -383,6 +390,13 @@ function addFiles(list){
 }
 function renderThumbs(){
   var st=$("thumbs");st.innerHTML="";
+  if(S.html){
+    var c=document.createElement("div");c.className="chip";
+    var nm=document.createElement("span");nm.textContent="HTML: "+S.html.name;
+    var cx=document.createElement("button");cx.type="button";cx.className="x";cx.setAttribute("aria-label","Убрать HTML файл");cx.textContent="×";
+    cx.addEventListener("click",function(){S.html=null;renderThumbs();update();$("link").focus()});
+    c.appendChild(nm);c.appendChild(cx);st.appendChild(c);st.hidden=false;$("link").hidden=true;$("pick").textContent="заменить";return;
+  }
   S.files.forEach(function(it,i){
     var d=document.createElement("div");d.className="th";
     var im=document.createElement("img");im.src=it.url;im.alt="Скриншот "+(i+1);
@@ -451,7 +465,7 @@ tg.addEventListener("click",function(){S.thorough=!S.thorough;tg.setAttribute("a
 function screens(){var src=source();return src==="screens"?S.files.length:src==="proto"?STEPS:0}
 function problem(){
   var src=source();
-  if(src==="none")return "Вставьте ссылку или добавьте скриншоты";
+  if(src==="none")return "Вставьте ссылку или добавьте скриншоты или HTML файл";
   if(src==="proto"){var up=urlProblem();if(up)return up;
     var g=$("goal").value.trim();if(!g)return "Напишите цель";
     if(g.length>D.max_goal)return "Цель длиннее "+D.max_goal+" знаков"}
@@ -464,7 +478,7 @@ function update(){
   var src=source(),n=screens(),passes=S.thorough?P3:1,proto=src==="proto",total=n*passes*SEC+(proto?n*SSTEP:0);
   $("est").textContent=n?(proto?"до ":"около ")+minutes(total):"";
   $("est").title=n?(proto?"Прохождение до "+n+" шагов, примерно "+SSTEP+" секунд на шаг, затем проверка экранов. ":"")+nScreens(n)+" × "+passes+", примерно "+SEC+" секунд на проход. Это оценка.":"";
-  $("kind").textContent=src==="screens"?S.files.length+" из "+MAXF:proto?"прототип":"";
+  $("kind").textContent=src==="screens"?S.files.length+" из "+MAXF:S.html?"HTML файл":proto?"прототип":"";
   $("goal").hidden=!proto;
   var up=proto?urlProblem():"";$("zone").classList.toggle("bad",!!up);
   var p=problem();$("go").disabled=!!p||S.busy;var w=$("why");w.textContent=p;w.classList.toggle("err",!!up&&p===up);
@@ -476,6 +490,9 @@ $("go").addEventListener("click",function(){
   var src=source(),base={model:S.model,cli_model:"",thorough:S.thorough},req;
   if(src==="screens"){var fd=new FormData();Object.keys(base).forEach(function(k){fd.append(k,String(base[k]))});fd.append("source","screens");
     S.files.forEach(function(it){fd.append("files",it.file,"screen")});req=api("api/start",{method:"POST",body:fd})}
+  else if(S.html){var hd=new FormData();Object.keys(base).forEach(function(k){hd.append(k,String(base[k]))});
+    hd.append("source","proto");hd.append("persona",DEFAULT_PERSONA);hd.append("goal",$("goal").value.trim());hd.append("max_steps",String(STEPS));
+    hd.append("files",S.html,"prototype.html");req=api("api/start",{method:"POST",body:hd})}
   else req=post("api/start",Object.assign(base,{source:"proto",url:link(),persona:DEFAULT_PERSONA,goal:$("goal").value.trim(),max_steps:STEPS}));
   req.then(function(st){S.busy=false;startRun(st)}).catch(function(e){S.busy=false;update();var w=$("why");w.textContent=e.message;w.classList.add("err")});
 });

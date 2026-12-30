@@ -261,7 +261,7 @@ class UIServer:
         images: list[Path] = []
         extra = ["--cli-model", cli_model] if cli_model else []
         if source == "proto":
-            self._start_proto(form, model, passes, extra)
+            self._start_proto(form, files, model, passes, extra)
             return
         if source == "screens":
             tmp, images = self._store_uploads(files)
@@ -326,9 +326,14 @@ class UIServer:
             raise BadRequest("Не удалось запустить проверку. Перезапустите rb ui.") from None
 
     # prototype: rb run, then rb audit of the run it made
-    def _start_proto(self, form: dict, model: str, passes: int, extra: list[str]) -> None:
+    def _start_proto(self, form: dict, files: list[bytes], model: str, passes: int, extra: list[str]) -> None:
         url = str(form.get("url") or "").strip()
-        if not is_http_url(url):
+        html = files[0] if len(files) == 1 else None
+        if files and html is None:
+            raise BadRequest("Для прототипа нужен один HTML файл.")
+        if html is not None and (len(html) > MAX_FILE_BYTES or b"\x00" in html[:1024]):
+            raise BadRequest("Файл не похож на HTML или больше 15 МБ.")
+        if html is None and not is_http_url(url):
             raise BadRequest("Вставьте ссылку на прототип Figma или адрес страницы. "
                              "Она начинается с https:// или http:// и не содержит логина и пароля.")
         persona = str(form.get("persona") or "").strip()
@@ -357,7 +362,14 @@ class UIServer:
             fd = os.open(pfile, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
             with os.fdopen(fd, "w", encoding="utf-8") as fh:
                 fh.write(persona + "\n")
-            cmd = self.runner + ["run", f"--target={url}", f"--persona={pfile}", f"--goal={goal}",
+            target = url
+            if html is not None:
+                hfile = tmp / "prototype.html"
+                hfd = os.open(hfile, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+                with os.fdopen(hfd, "wb") as fh:
+                    fh.write(html)
+                target = str(hfile)
+            cmd = self.runner + ["run", f"--target={target}", f"--persona={pfile}", f"--goal={goal}",
                                  "--model", model, *extra, "--max-steps", str(steps), "--out", str(self.runs_dir)]
             known = self._known()
             proc = self._popen(cmd, tmp)

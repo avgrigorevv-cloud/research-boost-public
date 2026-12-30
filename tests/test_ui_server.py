@@ -470,3 +470,24 @@ def test_page_reads_neither_audiences_nor_past_runs(srv):
     page = request(srv, "GET", "/")[2].decode()
     assert "Пенсионеры" not in page and "описание" not in page and str(srv.root) not in page
     assert RUN_NAME not in page and "Записаться к врачу" not in page
+
+
+def test_prototype_can_be_an_uploaded_html_file(srv):
+    body, ctype = multipart({"source": "proto", "model": "claude", "thorough": "false", "persona": PERSONA,
+                             "goal": "Записаться к врачу", "max_steps": "12"},
+                            ["<html><body><button>Далее</button></body></html>".encode()])
+    code, _, resp = request(srv, "POST", "/api/start", body, {"Content-Type": ctype})
+    assert code == 200, resp
+    st = wait_state(srv, finished)
+    assert st["phase"] == "done" and st["kind"] == "proto"
+    argv = json.loads(Path(str(srv.args_file) + ".run.json").read_text())["argv"]
+    target = next(a for a in argv if a.startswith("--target="))[len("--target="):]
+    assert target.endswith("prototype.html") and not target.startswith("http")
+
+
+def test_prototype_upload_rejects_two_files_and_binary_data(srv):
+    for files in ([b"<html></html>", b"<html></html>"], [b"\x89PNG\r\n\x1a\n\x00\x00binary"]):
+        body, ctype = multipart({"source": "proto", "model": "claude", "thorough": "false", "persona": PERSONA,
+                                 "goal": "Цель", "max_steps": "12"}, files)
+        code, _, _ = request(srv, "POST", "/api/start", body, {"Content-Type": ctype})
+        assert code == 400
