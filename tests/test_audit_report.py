@@ -214,3 +214,9 @@ def test_cards_are_ordered_by_heaviest_score_across_screens(tmp_path):
     # screen 2 has a debt finding, so it comes before the second card of screen 1 that holds only minor ones
     assert body.index("PA") < body.index("PB") < body.index("PM3")
     assert 'data-fid="s2-1"' in body and "часть" not in h
+
+
+def test_step_heading_starts_with_a_capital_letter(tmp_path):
+    run = _run(tmp_path, [_f()])
+    run.screens[0].screen.label = "шаг 4"
+    assert "<h2>Шаг 4</h2>" in render_audit(run, tmp_path)

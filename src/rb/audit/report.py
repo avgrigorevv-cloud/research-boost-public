@@ -141,7 +141,7 @@ CHUNK = 3
 def _card_html(sa, base_dir, rules, idx: int, items: list) -> str:
     err = sa.status == "error"
     parts = [f'<div class="card{" err" if err else ""}"><div class="head">',
-             f"<h2>{_e(sa.screen.label)}</h2></div>"]
+             f"<h2>{_e(sa.screen.label[:1].upper() + sa.screen.label[1:])}</h2></div>"]
     if err:
         parts.append(f'<div class="errtext">Ошибка: {_e(sa.error or "")}</div>')
     src = _embed_src(sa.screen.image, base_dir)
