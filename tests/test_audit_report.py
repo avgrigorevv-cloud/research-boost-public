@@ -42,11 +42,13 @@ def test_summary_counts_by_class(tmp_path):
     assert "Критичная: 1" in h and "UX-долг: 2" in h and "Незначительная: 0" in h
 
 
-def test_findings_sorted_by_class_then_score(tmp_path):
-    fs = [_f(klass="minor", problem="PM"), _f(klass="debt", score=2, problem="PD2"),
-          _f(klass="debt", score=4, problem="PD4"), _f(klass="critical", score=1, problem="PC")]
+def test_findings_sorted_by_score_from_5_down(tmp_path):
+    fs = [_f(klass="minor", score=1, problem="P1"), _f(klass="debt", score=3, problem="P3"),
+          _f(klass="critical", score=5, problem="P5"), _f(klass="debt", score=4, problem="P4"),
+          _f(klass="minor", score=2, problem="P2")]
     h = render_audit(_run(tmp_path, fs), tmp_path)
-    assert [h.index(x) for x in ("PC", "PD4", "PD2", "PM")] == sorted(h.index(x) for x in ("PC", "PD4", "PD2", "PM"))
+    pos = [h.index(f">{x}<") if f">{x}<" in h else h.index(x) for x in ("P5", "P4", "P3", "P2", "P1")]
+    assert pos == sorted(pos)
 
 
 def test_class_labels_and_colors(tmp_path):

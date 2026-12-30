@@ -79,8 +79,7 @@ def _name(rid: str, rules: dict) -> str:
 
 
 def _sorted(findings: list[Finding]) -> list[Finding]:
-    order = {k: i for i, k in enumerate(CLASSES)}
-    return sorted(findings, key=lambda f: (order.get(f.klass, len(order)), -f.score))
+    return sorted(findings, key=lambda f: -f.score)  # 5 of 5 first; equal scores keep the model's order
 
 
 def _pct(v: float, total: int) -> str:
