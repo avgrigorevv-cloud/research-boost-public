@@ -40,7 +40,6 @@ EXTRA_CSS = """
 .shot{position:relative;display:block;flex:0 1 360px;max-width:360px}
 .finds{flex:1 1 280px;min-width:280px}
 .shot img{display:block;margin-top:0;width:100%}
-.minorbox>summary{padding:14px 12px;color:var(--accent);font-size:14px}
 .meta{padding:0}.meta>div{padding:0 24px;font-size:14px}.meta>div:last-child{padding-bottom:20px}
 summary{cursor:pointer;list-style:none;font-weight:600;padding:16px 24px;display:flex;gap:12px;align-items:center}
 summary::-webkit-details-marker{display:none}
@@ -139,14 +138,10 @@ def _finding_html(n: int, f: Finding, rules: dict, fid: str) -> str:
 CHUNK = 3
 
 
-def _card_html(sa, base_dir, rules, idx: int, total: int, items: list, part: tuple[int, int] | None,
-               shown: int = 0) -> str:
+def _card_html(sa, base_dir, rules, idx: int, items: list) -> str:
     err = sa.status == "error"
-    micro = f"Экран {shown or idx} из {total}"
-    if part and part[0] > 1:
-        micro += f", часть {part[0]} из {part[1]}"
     parts = [f'<div class="card{" err" if err else ""}"><div class="head">',
-             f'<span class="num">{micro}</span>', f"<h2>{_e(sa.screen.label)}</h2></div>"]
+             f"<h2>{_e(sa.screen.label)}</h2></div>"]
     if err:
         parts.append(f'<div class="errtext">Ошибка: {_e(sa.error or "")}</div>')
     src = _embed_src(sa.screen.image, base_dir)
@@ -160,23 +155,17 @@ def _card_html(sa, base_dir, rules, idx: int, total: int, items: list, part: tup
     if not err:
         if not items:
             parts.append('<div class="summary">Находок нет</div>')
-        major = [(n, f) for n, f in items if f.klass != "minor"]
-        minor = [(n, f) for n, f in items if f.klass == "minor"]
-        parts.extend(_finding_html(n, f, rules, f"s{idx}-{n}") for n, f in major)
-        if minor:
-            parts.append(f'<details class="minorbox"><summary>Незначительные ({len(minor)})</summary>')
-            parts.extend(_finding_html(n, f, rules, f"s{idx}-{n}") for n, f in minor)
-            parts.append("</details>")
+        parts.extend(_finding_html(n, f, rules, f"s{idx}-{n}") for n, f in items)
     parts.append("</div></div></div>")
     return "".join(parts)
 
 
-def _screen_html(sa, base_dir: Path | None, rules: dict, idx: int = 0, total: int = 0, shown: int = 0) -> str:
+def _screen_cards(sa, base_dir: Path | None, rules: dict, idx: int) -> list[tuple[tuple, str]]:
+    """The cards of one screen (3 findings each) with their sort key: heaviest score first, then screen order."""
     items = [] if sa.status == "error" else list(enumerate(_sorted(sa.findings), 1))
     chunks = [items[i:i + CHUNK] for i in range(0, len(items), CHUNK)] or [[]]
-    k = len(chunks)
-    return "".join(_card_html(sa, base_dir, rules, idx, total, c, (i, k) if k > 1 else None, shown)
-                   for i, c in enumerate(chunks, 1))
+    return [((-max((f.score for _, f in c), default=0), idx, part), _card_html(sa, base_dir, rules, idx, c))
+            for part, c in enumerate(chunks)]
 
 
 def _method(run: AuditRun) -> str:
@@ -221,7 +210,7 @@ document.getElementById("fb-save").addEventListener("click",function(){
   [].forEach.call(document.querySelectorAll(".finding[data-fid]"),function(el){
     var x=S.a[el.getAttribute("data-fid")],t=el.querySelector(".fb-comment"),miss=!!x&&x.v==="disagree"&&!(x.c||"").trim();
     t.classList.toggle("bad",miss);if(miss&&!first)first=t});
-  if(first){var dd=first.closest("details");if(dd)dd.open=true;msg.hidden=false;msg.textContent="Напишите комментарий к каждому «Не согласен», тогда ответы можно сохранить.";first.scrollIntoView({block:"center",behavior:"smooth"});first.focus();return}
+  if(first){msg.hidden=false;msg.textContent="Напишите комментарий к каждому «Не согласен», тогда ответы можно сохранить.";first.scrollIntoView({block:"center",behavior:"smooth"});first.focus();return}
   msg.hidden=true;
   var out={report:D.report,reviewer:(S.name||"").trim(),saved:new Date().toISOString(),answers:D.findings.map(function(f){
     var x=S.a[f.id]||{v:"none",c:""};
@@ -264,10 +253,8 @@ def render_audit(run: AuditRun, base_dir: Path | None = None) -> str:
         f'<div class="mono">{CLASS_LABELS[k]}</div></div>' for k in CLASSES)
     stop = STOPS.get(run.stop_reason)
     stop_line = f"<div><b>Остановка:</b> {stop}</div>\n" if stop else ""
-    # screens with the heaviest findings come first; ids keep the original screen number, the label shows the position
-    order = sorted(enumerate(run.screens, 1), key=lambda p: (-max((f.score for f in p[1].findings), default=0), p[0]))
-    screens = "\n".join(_screen_html(sa, base_dir, rules, i, len(run.screens), pos)
-                        for pos, (i, sa) in enumerate(order, 1))
+    cards = [c for i, sa in enumerate(run.screens, 1) for c in _screen_cards(sa, base_dir, rules, i)]
+    screens = "\n".join(html for _, html in sorted(cards, key=lambda c: c[0]))
     return f"""<!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">

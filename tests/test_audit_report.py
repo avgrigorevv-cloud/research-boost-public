@@ -176,10 +176,10 @@ def test_seven_findings_split_into_three_cards(tmp_path):
     assert len(cards) == 3
     assert [c.count('class="finding"') for c in cards] == [3, 3, 1]
     assert [c.count('class="box ') for c in cards] == [3, 3, 1]
-    assert "часть 2 из 3" in cards[1] and "часть 3 из 3" in cards[2] and "часть" not in cards[0]
+    assert "часть" not in h and "Экран 1 из" not in h
     nums = [int(n) for n in re.findall(r'class="finding"[^>]*><div class="head"><span class="num">(\d+)<', h)]
     assert nums == list(range(1, 8))
-    assert "Экран 1 из 1" in cards[0] and "ЭКРАН / ШАГ" not in h
+    assert "ЭКРАН / ШАГ" not in h
 
 
 def test_three_findings_single_card_without_part(tmp_path):
@@ -197,14 +197,6 @@ def test_method_line_only_for_checklist_or_repeat():
     assert "чек-лист" in html and "3 независимых" in html
 
 
-def test_minor_findings_are_collapsed_and_major_ones_are_not(tmp_path):
-    fs = [_f(klass="critical", score=5, problem="PBIG"), _f(klass="minor", score=1, problem="PSMALL")]
-    h = render_audit(_run(tmp_path, fs), tmp_path)
-    assert 'Незначительные (1)</summary>' in h
-    body = h[h.index('class="finds"'):]
-    assert body.index("PBIG") < body.index('class="minorbox"') < body.index("PSMALL")
-
-
 def test_checklist6_tells_the_model_not_to_report_cosmetics():
     from rb.audit.loop import DEFAULT_PROMPT, PROMPTS
     prompt = PROMPTS["checklist-6"][0]("экран", (390, 844))
@@ -212,13 +204,13 @@ def test_checklist6_tells_the_model_not_to_report_cosmetics():
     assert "Такое не записывай" in prompt and "ставь ok" in prompt
 
 
-def test_screens_with_heavier_findings_come_first_and_ids_stay_stable(tmp_path):
-    run = _run(tmp_path, [_f(score=2, klass="minor", problem="PA")])
+def test_cards_are_ordered_by_heaviest_score_across_screens(tmp_path):
+    many_minor = [_f(score=2, klass="minor", problem=f"PM{i}") for i in range(5)]
+    run = _run(tmp_path, [_f(score=3, klass="debt", problem="PA")] + many_minor)
     img = tmp_path / "s1.png"
-    run.screens += [ScreenAudit(Screen("s2", "Корзина", img), [_f(score=5, klass="critical", problem="PB")], "ok", None),
-                    ScreenAudit(Screen("s3", "Оплата", img), [_f(score=3, klass="debt", problem="PC")], "ok", None)]
+    run.screens += [ScreenAudit(Screen("s2", "шаг 2", img), [_f(score=3, klass="debt", problem="PB")], "ok", None)]
     h = render_audit(run, tmp_path)
     body = h[h.index('class="finds"'):]
-    assert body.index("PB") < body.index("PC") < body.index("PA")
-    assert h.index("Экран 1 из 3") < h.index("Экран 2 из 3") < h.index("Экран 3 из 3")
-    assert body.index('data-fid="s2-1"') < body.index('data-fid="s3-1"') < body.index('data-fid="s1-1"')
+    # screen 2 has a debt finding, so it comes before the second card of screen 1 that holds only minor ones
+    assert body.index("PA") < body.index("PB") < body.index("PM3")
+    assert 'data-fid="s2-1"' in body and "часть" not in h
