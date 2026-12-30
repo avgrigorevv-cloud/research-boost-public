@@ -26,8 +26,10 @@ PROMPTS = {
                                  checklist.parse_checklist2),
     checklist.PROMPT_VERSION_5: (checklist.build_checklist5_prompt, checklist.CHECKLIST2_SCHEMA,
                                  checklist.parse_checklist2),
+    checklist.PROMPT_VERSION_6: (checklist.build_checklist6_prompt, checklist.CHECKLIST2_SCHEMA,
+                                 checklist.parse_checklist2),
 }
-DEFAULT_PROMPT = "checklist-4"
+DEFAULT_PROMPT = "checklist-6"
 
 RETRY_NOTE = "\n\nПредыдущий ответ не подошёл по формату. Ответь только JSON-объектом в требуемом формате, без пояснений."
 

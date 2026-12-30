@@ -195,3 +195,18 @@ def test_method_line_only_for_checklist_or_repeat():
     run = AuditRun("claude", None, "1", "s", "v", "t", stop_reason="done", prompt_version="checklist-1", repeat=3)
     html = render_audit(run)
     assert "чек-лист" in html and "3 независимых" in html
+
+
+def test_minor_findings_are_collapsed_and_major_ones_are_not(tmp_path):
+    fs = [_f(klass="critical", score=5, problem="PBIG"), _f(klass="minor", score=1, problem="PSMALL")]
+    h = render_audit(_run(tmp_path, fs), tmp_path)
+    assert 'Незначительные (1)</summary>' in h
+    body = h[h.index('class="finds"'):]
+    assert body.index("PBIG") < body.index('class="minorbox"') < body.index("PSMALL")
+
+
+def test_checklist6_tells_the_model_not_to_report_cosmetics():
+    from rb.audit.loop import DEFAULT_PROMPT, PROMPTS
+    prompt = PROMPTS["checklist-6"][0]("экран", (390, 844))
+    assert DEFAULT_PROMPT == "checklist-6"
+    assert "Такое не записывай" in prompt and "ставь ok" in prompt

@@ -40,6 +40,7 @@ EXTRA_CSS = """
 .shot{position:relative;display:block;flex:0 1 360px;max-width:360px}
 .finds{flex:1 1 280px;min-width:280px}
 .shot img{display:block;margin-top:0;width:100%}
+.minorbox>summary{padding:14px 12px;color:var(--accent);font-size:14px}
 .meta{padding:0}.meta>div{padding:0 24px;font-size:14px}.meta>div:last-child{padding-bottom:20px}
 summary{cursor:pointer;list-style:none;font-weight:600;padding:16px 24px;display:flex;gap:12px;align-items:center}
 summary::-webkit-details-marker{display:none}
@@ -158,7 +159,13 @@ def _card_html(sa, base_dir, rules, idx: int, total: int, items: list, part: tup
     if not err:
         if not items:
             parts.append('<div class="summary">Находок нет</div>')
-        parts.extend(_finding_html(n, f, rules, f"s{idx}-{n}") for n, f in items)
+        major = [(n, f) for n, f in items if f.klass != "minor"]
+        minor = [(n, f) for n, f in items if f.klass == "minor"]
+        parts.extend(_finding_html(n, f, rules, f"s{idx}-{n}") for n, f in major)
+        if minor:
+            parts.append(f'<details class="minorbox"><summary>Незначительные ({len(minor)})</summary>')
+            parts.extend(_finding_html(n, f, rules, f"s{idx}-{n}") for n, f in minor)
+            parts.append("</details>")
     parts.append("</div></div></div>")
     return "".join(parts)
 
@@ -213,7 +220,7 @@ document.getElementById("fb-save").addEventListener("click",function(){
   [].forEach.call(document.querySelectorAll(".finding[data-fid]"),function(el){
     var x=S.a[el.getAttribute("data-fid")],t=el.querySelector(".fb-comment"),miss=!!x&&x.v==="disagree"&&!(x.c||"").trim();
     t.classList.toggle("bad",miss);if(miss&&!first)first=t});
-  if(first){msg.hidden=false;msg.textContent="Напишите комментарий к каждому «Не согласен», тогда ответы можно сохранить.";first.scrollIntoView({block:"center",behavior:"smooth"});first.focus();return}
+  if(first){var dd=first.closest("details");if(dd)dd.open=true;msg.hidden=false;msg.textContent="Напишите комментарий к каждому «Не согласен», тогда ответы можно сохранить.";first.scrollIntoView({block:"center",behavior:"smooth"});first.focus();return}
   msg.hidden=true;
   var out={report:D.report,reviewer:(S.name||"").trim(),saved:new Date().toISOString(),answers:D.findings.map(function(f){
     var x=S.a[f.id]||{v:"none",c:""};

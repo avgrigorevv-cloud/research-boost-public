@@ -302,14 +302,14 @@ def tap_px(width: int) -> int:
 
 
 def build_checklist2_prompt(screen_label: str, size: tuple[int, int], tests: dict = RULE_TESTS,
-                            box_rule: str = BOX_RULE_2) -> str:
+                            box_rule: str = BOX_RULE_2, scores: str = SCORES) -> str:
     catalog = load_catalog()
     w, h = size
     rules = "\n\n".join(
         f"{r.id}. {r.title}\n{r.description}\nПроверка: issue, если {tests[r.id].format(tap=tap_px(w))}"
         for r in catalog)
     return _HEAD2.format(label=" ".join(screen_label.split())[:80], w=w, h=h, rules=rules,
-                         scores=SCORES, max_per=MAX_PER_RULE, n=len(catalog),
+                         scores=scores, max_per=MAX_PER_RULE, n=len(catalog),
                          ids=", ".join(r.id for r in catalog), box_rule=box_rule)
 
 
@@ -319,6 +319,17 @@ def build_checklist3_prompt(screen_label: str, size: tuple[int, int]) -> str:
 
 def build_checklist5_prompt(screen_label: str, size: tuple[int, int]) -> str:
     return build_checklist2_prompt(screen_label, size, RULE_TESTS_5, BOX_RULE_4)
+
+
+# checklist-6: checklist-4 + cosmetic remarks (score 1) are not reported, a doubtful case is "ok"
+PROMPT_VERSION_6 = "checklist-6"
+SCORES_6 = SCORES.replace("1: косметика. Заметит только дизайнер, на задачу не влияет.",
+                          "1: косметика. Заметит только дизайнер, на задачу не влияет. Такое не записывай: для этого правила ставь ok.") \
+    + "\nЕсли сомневаешься между issue и ok, ставь ok. В отчёт попадают только проблемы с оценкой от 2."
+
+
+def build_checklist6_prompt(screen_label: str, size: tuple[int, int]) -> str:
+    return build_checklist2_prompt(screen_label, size, RULE_TESTS_3, BOX_RULE_4, SCORES_6)
 
 
 def build_checklist4_prompt(screen_label: str, size: tuple[int, int]) -> str:
