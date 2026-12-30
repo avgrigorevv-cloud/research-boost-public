@@ -20,19 +20,19 @@ PAGE = r"""<!DOCTYPE html>
 <title>Research Boost</title>
 {{FONTS}}
 <style>
-:root{--bg:#000;--surface:#1c1c1e;--surface-2:#2c2c2e;--surface-3:#3a3a3c;--ink:#f5f5f7;--muted:#a1a1a6;--dim:#8e8e93;--line:rgba(255,255,255,.12);--line-2:rgba(255,255,255,.08);--line-strong:rgba(255,255,255,.22);--field:rgba(255,255,255,.07);
---thumb:#636366;--accent:#0a84ff;--accent-2:#409cff;--hard:#0a84ff;--ok:#30d158;--warn:#ff9f0a;--bad:#ff453a;
+:root{--aurora:radial-gradient(900px 500px at 12% -8%,rgba(91,140,255,.30),transparent 60%),radial-gradient(800px 480px at 92% 4%,rgba(168,85,247,.24),transparent 60%),radial-gradient(900px 600px at 60% 108%,rgba(45,212,191,.14),transparent 60%);--bg:#0a0c1c;--surface:#141830;--surface-2:#1c2142;--surface-3:#2a3160;--ink:#f5f5f7;--muted:#a1a1a6;--dim:#8e8e93;--line:rgba(255,255,255,.12);--line-2:rgba(255,255,255,.08);--line-strong:rgba(255,255,255,.22);--field:rgba(255,255,255,.07);
+--thumb:#4a5390;--accent:#5b8cff;--accent-2:#8aabff;--hard:#0a84ff;--ok:#30d158;--warn:#ff9f0a;--bad:#ff453a;
 --c-critical:#e11942;--c-debt:#f5851a;--c-minor:#1a5cf0;--shadow:0 1px 2px rgba(0,0,0,.4),0 24px 48px -24px rgba(0,0,0,.7);
 --ease:cubic-bezier(.16,1,.3,1);--ease-io:cubic-bezier(.65,0,.35,1);
 --f-head:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
 --f-body:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
 --f-mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
 --pad:24px}
-@media(prefers-color-scheme:light){:root{--bg:#f5f5f7;--surface:#fff;--surface-2:#f5f5f7;--surface-3:#e8e8ed;--ink:#1d1d1f;--muted:#6e6e73;--dim:#86868b;--line:rgba(0,0,0,.1);--line-2:rgba(0,0,0,.06);--line-strong:rgba(0,0,0,.2);--field:rgba(0,0,0,.045);
+@media(prefers-color-scheme:light){:root{--aurora:radial-gradient(900px 500px at 10% -10%,rgba(0,113,227,.12),transparent 60%),radial-gradient(800px 480px at 95% 0%,rgba(175,82,222,.10),transparent 60%);--bg:#f5f5f7;--surface:#fff;--surface-2:#f5f5f7;--surface-3:#e8e8ed;--ink:#1d1d1f;--muted:#6e6e73;--dim:#86868b;--line:rgba(0,0,0,.1);--line-2:rgba(0,0,0,.06);--line-strong:rgba(0,0,0,.2);--field:rgba(0,0,0,.045);
 --thumb:#fff;--accent:#0071e3;--accent-2:#0077ed;--hard:#0071e3;--ok:#1d8a3e;--warn:#b25000;--bad:#d70015;--shadow:0 1px 2px rgba(0,0,0,.06),0 24px 48px -24px rgba(0,0,0,.22)}}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:400 14px/1.5 var(--f-body);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body{margin:0;min-height:100vh;background-color:var(--bg);background-image:var(--aurora,none);background-attachment:fixed;color:var(--ink);font:400 14px/1.5 var(--f-body);-webkit-font-smoothing:antialiased;overflow-x:hidden}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:2px solid var(--hard);outline-offset:2px}

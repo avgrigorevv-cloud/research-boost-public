@@ -139,24 +139,14 @@ def test_two_reports_do_not_share_storage(browser, tmp_path):
     page.context.close()
 
 
-def test_keyboard_marks_the_current_finding(browser, tmp_path):
+def test_save_is_blocked_until_every_disagree_has_a_comment(browser, tmp_path):
     page = open_report(browser, make_report(tmp_path))
-    page.keyboard.press("j")
-    expect(page.locator(".finding.cur")).to_have_attribute("data-fid", "s1-1")
-    page.keyboard.press("a")
-    page.keyboard.press("j")
-    page.keyboard.press("d")
-    page.keyboard.press("k")
-    expect(page.locator(".finding.cur")).to_have_attribute("data-fid", "s1-1")
-    expect(page.locator(".fb-agree").first).to_have_attribute("aria-pressed", "true")
-    expect(page.locator(".fb-disagree").nth(1)).to_have_attribute("aria-pressed", "true")
-    expect(page.locator("#fb-count")).to_have_text("Отмечено 2 из 3")
-    page.context.close()
-
-
-def test_typing_in_the_name_field_does_not_trigger_shortcuts(browser, tmp_path):
-    page = open_report(browser, make_report(tmp_path))
-    page.locator("#fb-name").fill("jad")
-    expect(page.locator(".finding.cur")).to_have_count(0)
-    expect(page.locator("#fb-count")).to_have_text("Отмечено 0 из 3")
+    page.locator(".fb-disagree").first.click()
+    page.click("#fb-save")
+    expect(page.locator("#fb-msg")).to_be_visible()
+    expect(page.locator(".fb-comment").first).to_have_class("fb-comment bad")
+    page.locator(".fb-comment").first.fill("нет, тут все понятно")
+    with page.expect_download() as d:
+        page.click("#fb-save")
+    assert d.value.suggested_filename.endswith(".json")
     page.context.close()

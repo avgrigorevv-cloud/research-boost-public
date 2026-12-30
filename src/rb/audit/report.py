@@ -13,11 +13,13 @@ SCALE_NOTE = "Оценка от 1 до 5, где 5 самое тяжёлое"
 
 EXTRA_CSS = """
 .fb{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.fb button{font:600 14px/1 var(--f-body);padding:10px 18px;border-radius:999px;border:0;background:var(--field);color:var(--ink);cursor:pointer;transition:filter .2s,background-color .2s}
-.fb button:hover{filter:brightness(1.15)}
-.fb .fb-agree[aria-pressed=true]{background:var(--ok);color:#fff}
-.fb .fb-disagree[aria-pressed=true]{background:var(--bad);color:#fff}
-.fb .fb-comment{flex:1 1 100%;min-height:72px;padding:12px 14px;border-radius:14px;border:1px solid transparent;background:var(--field);color:var(--ink);font:inherit;font-size:15px;resize:vertical}
+.fb button{font:600 14px/1 var(--f-body);padding:9px 18px;border-radius:999px;border:1.5px solid var(--line-strong);color:var(--ink);background:transparent;cursor:pointer;transition:background-color .2s,color .2s,border-color .2s}
+.fb button:hover{background:var(--field)}
+.fb button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.fb .fb-comment{flex:1 1 100%;min-height:40px;height:40px;padding:9px 12px;border-radius:12px;border:1px solid transparent;background:var(--field);color:var(--ink);font:inherit;font-size:14px;resize:vertical}
+.fb .fb-comment.bad{border-color:var(--bad)}
+#fb-msg{flex:1 1 100%;color:var(--bad);font-size:14px;font-weight:600}
+#fb-msg[hidden]{display:none}
 .fb .fb-comment:focus{outline:none;border-color:var(--accent)}
 .fb .fb-comment[hidden]{display:none}
 .fbbar{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;position:sticky;top:12px;z-index:5;padding:14px 18px;-webkit-backdrop-filter:saturate(1.8) blur(20px);backdrop-filter:saturate(1.8) blur(20px);background:color-mix(in srgb,var(--surface) 78%,transparent)}
@@ -28,7 +30,6 @@ EXTRA_CSS = """
 .fbbar button{font:600 15px/1 var(--f-body);padding:11px 20px;border-radius:999px;border:0;background:var(--accent);color:#fff;cursor:pointer}
 .fbbar button:hover{filter:brightness(1.1)}
 .fbbar .hint{flex:1 1 100%;color:var(--muted);font-size:13px}
-.finding.cur{background:var(--field);border-radius:16px}
 .k-critical{--c:var(--bad)}.k-debt{--c:var(--warn)}.k-minor{--c:var(--hard)}
 .k-critical{--bc:#e11942}.k-debt{--bc:#f5851a}.k-minor{--bc:#1a5cf0}
 .kl{color:var(--c);font-weight:600}
@@ -128,7 +129,7 @@ def _finding_html(n: int, f: Finding, rules: dict, fid: str) -> str:
         parts.append(f'<div class="rel">Связано: {_e(", ".join(_name(r, rules) for r in related))}</div>')
     parts.append('<div class="fb"><button type="button" class="fb-agree" aria-pressed="false">✓ Согласен</button>'
                  '<button type="button" class="fb-disagree" aria-pressed="false">✗ Не согласен</button>'
-                 '<textarea class="fb-comment" hidden placeholder="Почему не согласны?" aria-label="Комментарий"></textarea></div>')
+                 '<textarea class="fb-comment" hidden placeholder="Почему не согласны? (обязательно)" required aria-label="Комментарий"></textarea></div>')
     parts.append("</div>")
     return "".join(parts)
 
@@ -202,21 +203,17 @@ document.addEventListener("click",function(e){
 });
 document.addEventListener("input",function(e){
   if(e.target===name){S.name=name.value;store();return}
+  if(e.target.classList.contains("bad")&&e.target.value.trim())e.target.classList.remove("bad");
   if(!e.target.classList.contains("fb-comment"))return;
   var id=e.target.closest(".finding").getAttribute("data-fid"),x=S.a[id]||{v:"disagree",c:""};x.c=e.target.value;S.a[id]=x;store();
 });
-var cur=-1;
-function items(){return [].slice.call(document.querySelectorAll(".finding[data-fid]"))}
-function focusAt(i){var a=items();if(!a.length)return;cur=Math.max(0,Math.min(a.length-1,i));
-  a.forEach(function(el,k){el.classList.toggle("cur",k===cur)});a[cur].scrollIntoView({block:"center",behavior:"smooth"})}
-document.addEventListener("keydown",function(e){
-  var t=e.target;if(t&&/^(input|textarea)$/i.test(t.tagName)||e.metaKey||e.ctrlKey||e.altKey)return;
-  var k=e.key.toLowerCase();
-  if(k==="j"){e.preventDefault();focusAt(cur+1)}
-  else if(k==="k"){e.preventDefault();focusAt(cur<0?0:cur-1)}
-  else if((k==="a"||k==="d")&&cur>=0){e.preventDefault();items()[cur].querySelector(k==="a"?".fb-agree":".fb-disagree").click()}
-});
 document.getElementById("fb-save").addEventListener("click",function(){
+  var msg=document.getElementById("fb-msg"),first=null;
+  [].forEach.call(document.querySelectorAll(".finding[data-fid]"),function(el){
+    var x=S.a[el.getAttribute("data-fid")],t=el.querySelector(".fb-comment"),miss=!!x&&x.v==="disagree"&&!(x.c||"").trim();
+    t.classList.toggle("bad",miss);if(miss&&!first)first=t});
+  if(first){msg.hidden=false;msg.textContent="Напишите комментарий к каждому «Не согласен», тогда ответы можно сохранить.";first.scrollIntoView({block:"center",behavior:"smooth"});first.focus();return}
+  msg.hidden=true;
   var out={report:D.report,reviewer:(S.name||"").trim(),saved:new Date().toISOString(),answers:D.findings.map(function(f){
     var x=S.a[f.id]||{v:"none",c:""};
     return {id:f.id,screen:f.screen,rule_id:f.rule_id,problem:f.problem,verdict:x.v,comment:x.v==="disagree"?x.c:""}})};
@@ -243,8 +240,9 @@ def _feedback_block(run: AuditRun) -> str:
     return (f'<div class="card fbbar"><label>Ваше имя <input id="fb-name" type="text" autocomplete="off" placeholder="необязательно"></label>'
             f'<span id="fb-count" role="status">Отмечено 0 из {len(snap)}</span>'
             f'<button type="button" id="fb-save">Сохранить ответы</button>'
-            f'<div class="hint">Отметьте каждую находку: согласны или нет. Если не согласны, напишите почему. '
-            f'Потом сохраните файл и пришлите его владельцу продукта. Клавиши: J и K переходят между находками, A отмечает «согласен», D «не согласен».</div></div>'
+            f'<div class="hint">Отметьте каждую находку: согласны или нет. Если не согласны, комментарий обязателен. '
+            f'Потом сохраните файл и пришлите его владельцу продукта.</div>'
+            f'<div id="fb-msg" role="alert" hidden></div></div>'
             f'<script type="application/json" id="fb-data">{blob}</script>')
 
 
@@ -263,7 +261,7 @@ def render_audit(run: AuditRun, base_dir: Path | None = None) -> str:
         f'<li><span class="rcount">{c}</span> <span>{_e(_name(rid, rules))}</span>'
         f'<span class="rbar"><i style="width:{c / top * 100:.0f}%"></i></span></li>'
         for rid, c in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0])))
-    rule_block = f'<ul class="rules">{rule_items}</ul>' if rule_items else ""
+    rule_block = f'<details class="rulebox"><summary>Какие правила сработали</summary><ul class="rules">{rule_items}</ul></details>' if rule_items else ""
     stop = STOPS.get(run.stop_reason)
     stop_line = f"<div><b>Остановка:</b> {stop}</div>\n" if stop else ""
     screens = "\n".join(_screen_html(sa, base_dir, rules, i, len(run.screens)) for i, sa in enumerate(run.screens, 1))
@@ -273,13 +271,13 @@ def render_audit(run: AuditRun, base_dir: Path | None = None) -> str:
 <title>UX-аудит интерфейса</title>{FONT_LINK}<style>{CSS}{EXTRA_CSS}</style></head>
 <body><div class="wrap">
 <h1>UX-аудит интерфейса</h1>
-<div class="card meta">
+<details class="card meta"><summary>Параметры проверки <span>{_e(model_label(run))}</span></summary>
 <div><b>Модель:</b> {_e(model_label(run))}</div>
 <div><b>Версия CLI:</b> {_e(run.cli_version)}</div>
 <div><b>Дата:</b> {_e(run.started)}</div>
 <div><b>Источник:</b> {_e(run.source)}</div>
 <div><b>Версия каталога:</b> {_e(run.catalog_version)}</div>
-{_method(run)}{stop_line}</div>
+{_method(run)}{stop_line}</details>
 <div class="card panel"><div class="mono">Сводка аудита</div>
 <div class="sr">Находок: {len(findings)}. {by_class}</div>
 <div class="gauges" aria-hidden="true"><div class="gauge total"><div class="big">{len(findings)}</div><div class="mono">Находок</div></div>{gauges}</div>
