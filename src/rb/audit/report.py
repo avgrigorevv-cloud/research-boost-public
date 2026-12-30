@@ -40,11 +40,18 @@ EXTRA_CSS = """
 .shot{position:relative;display:block;flex:0 1 360px;max-width:360px}
 .finds{flex:1 1 280px;min-width:280px}
 .shot img{display:block;margin-top:0;width:100%}
-.box{position:absolute;box-sizing:border-box;min-width:18px;min-height:18px;border:3px solid var(--bc);background:color-mix(in srgb,var(--bc) 13%,transparent);box-shadow:0 0 0 1.5px rgba(255,255,255,.95),0 0 0 3px rgba(8,12,22,.55),inset 0 0 0 1px rgba(255,255,255,.35)}
-.box span{position:absolute;left:0;top:0;transform:translate(-40%,-40%);width:24px;height:24px;border-radius:50%;background:var(--bc);color:#fff;font:600 12px/24px var(--f-mono);text-align:center;box-shadow:0 0 0 2px #fff,0 2px 6px rgba(0,0,0,.35)}
-.box.el span{transform:translate(0,0) translateY(-40%)}
-.box.et span{transform:translate(-40%,0)}
-.box.el.et span{transform:none}
+.meta{padding:0}.meta>div{padding:0 24px;font-size:14px}.meta>div:last-child{padding-bottom:20px}
+summary{cursor:pointer;list-style:none;font-weight:600;padding:16px 24px;display:flex;gap:12px;align-items:center}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform .2s}
+details[open]>summary::after{transform:rotate(-135deg)}
+summary span{color:var(--muted);font-weight:400;font-size:14px}
+.box{position:absolute;box-sizing:border-box;min-width:18px;min-height:18px}
+.box::before{content:"";position:absolute;inset:-6px;border:2.5px solid var(--bc);border-radius:9px;box-shadow:0 0 0 1.5px rgba(255,255,255,.95),inset 0 0 0 1.5px rgba(255,255,255,.95),0 2px 8px rgba(0,0,0,.25);pointer-events:none}
+.box span{position:absolute;left:-6px;top:-6px;transform:translate(-62%,-62%);width:22px;height:22px;border-radius:50%;background:var(--bc);color:#fff;font:700 12px/22px var(--f-body);text-align:center;box-shadow:0 0 0 2px #fff,0 2px 6px rgba(0,0,0,.35);z-index:1}
+.box.el span{transform:translate(0,-62%)}
+.box.et span{transform:translate(-62%,0)}
+.box.el.et span{transform:none;left:-6px;top:-6px}
 .finding{border-top:1px solid var(--line-2);padding:16px 12px 12px;margin:12px -12px 0;display:grid;gap:8px;font-size:16px;line-height:1.5;transition:background-color .25s}
 .panel{display:grid;gap:20px;padding:32px}
 .gauges{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line-2);border-radius:var(--r);overflow:hidden}
@@ -56,12 +63,6 @@ EXTRA_CSS = """
 .meter i{width:16px;height:6px;border-radius:3px;background:var(--field)}
 .meter i.on{background:var(--c,var(--ink))}
 .score{display:inline-flex;gap:8px;align-items:center}
-ul.rules{list-style:none;margin:0;padding:0;border-top:1px solid var(--line-2)}
-ul.rules li{display:grid;grid-template-columns:2.5ch minmax(0,1fr) minmax(60px,160px);gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line-2)}
-.rcount{font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink)}
-.rbar{height:6px;border-radius:3px;background:var(--field);overflow:hidden}
-.rbar i{display:block;height:100%;background:var(--accent);border-radius:inherit}
-@media(max-width:480px){ul.rules li{grid-template-columns:2.5ch minmax(0,1fr)}.rbar{display:none}}
 """
 
 
@@ -124,12 +125,9 @@ def _finding_html(n: int, f: Finding, rules: dict, fid: str) -> str:
     parts = [f'<div class="finding" data-fid="{_e(fid)}" data-rule="{_e(f.rule_id)}"><div class="head"><span class="num">{n}</span>',
              f'<span class="badge k-{_e(f.klass)}">{_e(label)}</span>',
              _meter(f),
-             f"<code>{_e(_name(f.rule_id, rules))}</code></div>",
+             "</div>",
              f"<div>{_e(f.problem)}</div>",
              f"<div><b>Совет:</b> {_e(f.fix)}</div>"]
-    related = rules.get(f.rule_id, ("", []))[1]
-    if related:
-        parts.append(f'<div class="rel">Связано: {_e(", ".join(_name(r, rules) for r in related))}</div>')
     parts.append('<div class="fb"><button type="button" class="fb-agree" aria-pressed="false">✓ Согласен</button>'
                  '<button type="button" class="fb-disagree" aria-pressed="false">✗ Не согласен</button>'
                  '<div class="fb-cm" hidden><span class="fb-req" title="Обязательное поле" aria-hidden="true">*</span>'
@@ -257,15 +255,6 @@ def render_audit(run: AuditRun, base_dir: Path | None = None) -> str:
     gauges = "".join(
         f'<div class="gauge k-{k}"><div class="big">{sum(f.klass == k for f in findings)}</div>'
         f'<div class="mono">{CLASS_LABELS[k]}</div></div>' for k in CLASSES)
-    counts: dict[str, int] = {}
-    for f in findings:
-        counts[f.rule_id] = counts.get(f.rule_id, 0) + 1
-    top = max(counts.values(), default=1)
-    rule_items = "".join(
-        f'<li><span class="rcount">{c}</span> <span>{_e(_name(rid, rules))}</span>'
-        f'<span class="rbar"><i style="width:{c / top * 100:.0f}%"></i></span></li>'
-        for rid, c in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0])))
-    rule_block = f'<details class="rulebox"><summary>Какие правила сработали</summary><ul class="rules">{rule_items}</ul></details>' if rule_items else ""
     stop = STOPS.get(run.stop_reason)
     stop_line = f"<div><b>Остановка:</b> {stop}</div>\n" if stop else ""
     screens = "\n".join(_screen_html(sa, base_dir, rules, i, len(run.screens)) for i, sa in enumerate(run.screens, 1))
@@ -285,7 +274,7 @@ def render_audit(run: AuditRun, base_dir: Path | None = None) -> str:
 <div class="card panel"><div class="mono">Сводка аудита</div>
 <div class="sr">Находок: {len(findings)}. {by_class}</div>
 <div class="gauges" aria-hidden="true"><div class="gauge total"><div class="big">{len(findings)}</div><div class="mono">Находок</div></div>{gauges}</div>
-<div class="cnt">{SCALE_NOTE}</div>{rule_block}</div>
+<div class="cnt">{SCALE_NOTE}</div></div>
 {_feedback_block(run)}
 {screens}
 </div><script>{FB_JS}</script></body></html>

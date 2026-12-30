@@ -36,12 +36,10 @@ def test_header_has_model_version_date_source_catalog(tmp_path):
         assert s in h
 
 
-def test_summary_counts_by_class_and_by_rule(tmp_path):
+def test_summary_counts_by_class(tmp_path):
     fs = [_f(klass="critical"), _f(klass="debt"), _f(R2.id, klass="debt")]
     h = render_audit(_run(tmp_path, fs), tmp_path)
     assert "Критичная: 1" in h and "UX-долг: 2" in h and "Незначительная: 0" in h
-    assert f'<span class="rcount">2</span>' in h
-    assert R1.title in h and R2.title in h
 
 
 def test_findings_sorted_by_class_then_score(tmp_path):
@@ -70,7 +68,7 @@ def test_box_overlay_uses_percentages_and_class_color(tmp_path):
 def test_box_css_and_pin(tmp_path):
     h = render_audit(_run(tmp_path, [_f(klass="debt", box=Box(40, 20, 100, 50)),
                                      _f(klass="minor", box=Box(1, 1, 5, 5))]), tmp_path)
-    assert "--bc:#e11942" in h and "border:3px solid var(--bc)" in h and "border-radius:50%" in h
+    assert "--bc:#e11942" in h and "inset:-6px" in h and "border-radius:50%" in h
     assert 'class="box k-debt" style="left:10.00%;top:10.00%;width:25.00%;height:25.00%"><span>1</span>' in h
     assert 'class="box k-minor el et"' in h and "<span>2</span>" in h
 
@@ -122,9 +120,11 @@ def test_cyrillic_kept(tmp_path):
     assert "Кнопка мелкая" in h and "&#" not in h
 
 
-def test_related_rules_shown_as_text(tmp_path):
-    h = render_audit(_run(tmp_path, [_f(R1.id)]), tmp_path)
-    assert "Связано:" in h and R1.related[0] in h and "<a " not in h
+def test_rule_codes_are_not_shown_to_the_designer(tmp_path):
+    h = render_audit(_run(tmp_path, [_f()]), tmp_path)
+    assert "Связано:" not in h and "<code>" not in h.split("<body>")[1] and 'class="rcount"' not in h
+    assert 'data-rule="' in h  # kept for the feedback table
+
 
 
 def test_scale_is_labelled_5_worst(tmp_path):
