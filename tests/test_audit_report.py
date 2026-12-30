@@ -210,3 +210,15 @@ def test_checklist6_tells_the_model_not_to_report_cosmetics():
     prompt = PROMPTS["checklist-6"][0]("экран", (390, 844))
     assert DEFAULT_PROMPT == "checklist-6"
     assert "Такое не записывай" in prompt and "ставь ok" in prompt
+
+
+def test_screens_with_heavier_findings_come_first_and_ids_stay_stable(tmp_path):
+    run = _run(tmp_path, [_f(score=2, klass="minor", problem="PA")])
+    img = tmp_path / "s1.png"
+    run.screens += [ScreenAudit(Screen("s2", "Корзина", img), [_f(score=5, klass="critical", problem="PB")], "ok", None),
+                    ScreenAudit(Screen("s3", "Оплата", img), [_f(score=3, klass="debt", problem="PC")], "ok", None)]
+    h = render_audit(run, tmp_path)
+    body = h[h.index('class="finds"'):]
+    assert body.index("PB") < body.index("PC") < body.index("PA")
+    assert h.index("Экран 1 из 3") < h.index("Экран 2 из 3") < h.index("Экран 3 из 3")
+    assert body.index('data-fid="s2-1"') < body.index('data-fid="s3-1"') < body.index('data-fid="s1-1"')

@@ -139,9 +139,10 @@ def _finding_html(n: int, f: Finding, rules: dict, fid: str) -> str:
 CHUNK = 3
 
 
-def _card_html(sa, base_dir, rules, idx: int, total: int, items: list, part: tuple[int, int] | None) -> str:
+def _card_html(sa, base_dir, rules, idx: int, total: int, items: list, part: tuple[int, int] | None,
+               shown: int = 0) -> str:
     err = sa.status == "error"
-    micro = f"Экран {idx} из {total}"
+    micro = f"Экран {shown or idx} из {total}"
     if part and part[0] > 1:
         micro += f", часть {part[0]} из {part[1]}"
     parts = [f'<div class="card{" err" if err else ""}"><div class="head">',
@@ -170,11 +171,11 @@ def _card_html(sa, base_dir, rules, idx: int, total: int, items: list, part: tup
     return "".join(parts)
 
 
-def _screen_html(sa, base_dir: Path | None, rules: dict, idx: int = 0, total: int = 0) -> str:
+def _screen_html(sa, base_dir: Path | None, rules: dict, idx: int = 0, total: int = 0, shown: int = 0) -> str:
     items = [] if sa.status == "error" else list(enumerate(_sorted(sa.findings), 1))
     chunks = [items[i:i + CHUNK] for i in range(0, len(items), CHUNK)] or [[]]
     k = len(chunks)
-    return "".join(_card_html(sa, base_dir, rules, idx, total, c, (i, k) if k > 1 else None)
+    return "".join(_card_html(sa, base_dir, rules, idx, total, c, (i, k) if k > 1 else None, shown)
                    for i, c in enumerate(chunks, 1))
 
 
@@ -263,7 +264,10 @@ def render_audit(run: AuditRun, base_dir: Path | None = None) -> str:
         f'<div class="mono">{CLASS_LABELS[k]}</div></div>' for k in CLASSES)
     stop = STOPS.get(run.stop_reason)
     stop_line = f"<div><b>Остановка:</b> {stop}</div>\n" if stop else ""
-    screens = "\n".join(_screen_html(sa, base_dir, rules, i, len(run.screens)) for i, sa in enumerate(run.screens, 1))
+    # screens with the heaviest findings come first; ids keep the original screen number, the label shows the position
+    order = sorted(enumerate(run.screens, 1), key=lambda p: (-max((f.score for f in p[1].findings), default=0), p[0]))
+    screens = "\n".join(_screen_html(sa, base_dir, rules, i, len(run.screens), pos)
+                        for pos, (i, sa) in enumerate(order, 1))
     return f"""<!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
