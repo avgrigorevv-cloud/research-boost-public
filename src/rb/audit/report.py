@@ -16,7 +16,10 @@ EXTRA_CSS = """
 .fb button{font:600 14px/1 var(--f-body);padding:9px 18px;border-radius:999px;border:1.5px solid var(--line-strong);color:var(--ink);background:transparent;cursor:pointer;transition:background-color .2s,color .2s,border-color .2s}
 .fb button:hover{background:var(--field)}
 .fb button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.fb .fb-comment{flex:1 1 100%;min-height:40px;height:40px;padding:9px 12px;border-radius:12px;border:1px solid transparent;background:var(--field);color:var(--ink);font:inherit;font-size:14px;resize:vertical}
+.fb .fb-cm{flex:1 1 100%;display:flex;gap:8px;align-items:flex-start}
+.fb .fb-cm[hidden]{display:none}
+.fb .fb-req{color:var(--bad);font:700 22px/40px var(--f-body);width:14px;text-align:center}
+.fb .fb-comment{flex:1 1 0;min-width:0;min-height:40px;height:40px;padding:9px 12px;border-radius:12px;border:1px solid transparent;background:var(--field);color:var(--ink);font:inherit;font-size:14px;resize:vertical}
 .fb .fb-comment.bad{border-color:var(--bad)}
 #fb-msg{flex:1 1 100%;color:var(--bad);font-size:14px;font-weight:600}
 #fb-msg[hidden]{display:none}
@@ -129,7 +132,8 @@ def _finding_html(n: int, f: Finding, rules: dict, fid: str) -> str:
         parts.append(f'<div class="rel">Связано: {_e(", ".join(_name(r, rules) for r in related))}</div>')
     parts.append('<div class="fb"><button type="button" class="fb-agree" aria-pressed="false">✓ Согласен</button>'
                  '<button type="button" class="fb-disagree" aria-pressed="false">✗ Не согласен</button>'
-                 '<textarea class="fb-comment" hidden placeholder="Почему не согласны? (обязательно)" required aria-label="Комментарий"></textarea></div>')
+                 '<div class="fb-cm" hidden><span class="fb-req" title="Обязательное поле" aria-hidden="true">*</span>'
+                 '<textarea class="fb-comment" placeholder="Почему не согласны? (обязательно)" required aria-required="true" aria-label="Комментарий, обязательное поле"></textarea></div></div>')
     parts.append("</div>")
     return "".join(parts)
 
@@ -191,7 +195,7 @@ function paint(el){
   var id=el.getAttribute("data-fid"),x=S.a[id]||{v:"none",c:""};
   el.querySelector(".fb-agree").setAttribute("aria-pressed",x.v==="agree");
   el.querySelector(".fb-disagree").setAttribute("aria-pressed",x.v==="disagree");
-  var t=el.querySelector(".fb-comment");t.hidden=x.v!=="disagree";if(t.value!==x.c)t.value=x.c;
+  var t=el.querySelector(".fb-comment");t.parentNode.hidden=x.v!=="disagree";if(t.value!==x.c)t.value=x.c;
 }
 function count(){var n=0;D.findings.forEach(function(f){var x=S.a[f.id];if(x&&x.v!=="none")n++});
   cnt.textContent="Отмечено "+n+" из "+D.findings.length}
